@@ -1,0 +1,15 @@
+<svg width="378" height="34" viewBox="0 0 378 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="mask0_81_329" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="1" width="32" height="32">
+<rect y="1" width="32" height="32" fill="#D9D9D9"/>
+</mask>
+<g mask="url(#mask0_81_329)">
+<path d="M8.53293 25.8722L7.12793 24.4672L14.5946 17.0006L7.12793 9.53391L8.53293 8.12891L15.9996 15.5956L23.4663 8.12891L24.8713 9.53391L17.4046 17.0006L24.8713 24.4672L23.4663 25.8722L15.9996 18.4056L8.53293 25.8722Z" fill="#F2F2F2"/>
+</g>
+<rect x="344.5" y="0.5" width="33" height="33" rx="16.5" stroke="#FAFAFA"/>
+<mask id="mask1_81_329" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="347" y="3" width="28" height="28">
+<rect x="347" y="3" width="28" height="28" fill="#D9D9D9"/>
+</mask>
+<g mask="url(#mask1_81_329)">
+<path d="M355.974 5.91602H366.059L363.917 13.376H368.528L365.328 18.0135L355.974 8.66002V5.91602ZM359.25 26.8262V18.7493H355.974V14.4686L349.401 7.89497L350.648 6.64752L371.352 27.3512L370.105 28.5986L362.963 21.4572L359.25 26.8262Z" fill="#FAFAFA"/>
+</g>
+</svg>
