@@ -21,11 +21,14 @@ export default function SplashPage() {
   };
 
   useEffect(() => {
-    const isDesktop = window.matchMedia("(min-width: 768px)").matches;
-    if (isDesktop) goNext(); // desktop: skip splash, same onboarded check
-    else setShowSplash(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const isDesktop = window.matchMedia("(min-width: 768px)").matches;
+
+  if (isDesktop) {
+    router.replace("/sign-in");
+  } else {
+    setShowSplash(true);
+  }
+}, [router]);
 
   if (!showSplash) return null;
 
