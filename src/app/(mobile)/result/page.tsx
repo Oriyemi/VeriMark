@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Check, X } from "lucide-react";
+import BottomNav from "@/components/bottom-nav";
 import { formatDate, verifyCode } from "@/lib/products";
 
 export default async function ResultPage({
@@ -17,105 +19,102 @@ export default async function ResultPage({
   const scannedOn = new Date().toLocaleDateString("en-GB");
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col bg-white px-5 pb-28 pt-[max(1rem,env(safe-area-inset-top))]">
-      {/* header */}
-      <header className="flex items-center justify-between">
-        <h1 className="text-xs font-medium text-neutral-800">
-          Product Verification
-        </h1>
-        <Link href="/scan" aria-label="Close" className="p-1 text-neutral-800">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </Link>
-      </header>
+    <main className="mx-auto min-h-dvh w-full max-w-xl bg-[#F6F7FB] pb-32">
+      {/* status header */}
+      <section
+        className={`rounded-b-[32px] px-5 pb-12 pt-[max(1rem,env(safe-area-inset-top))] ${
+          verified ? "bg-[#E6F6EC]" : "bg-[#FDEBE9]"
+        }`}
+      >
+        <header className="flex items-center justify-between">
+          <h1 className="text-sm font-medium text-[#0F172A]">
+            Product verification
+          </h1>
+          <Link
+            href="/scan"
+            aria-label="Close"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[#0F172A] transition active:scale-95"
+          >
+            <X size={18} />
+          </Link>
+        </header>
 
-      {/* product image */}
-      <div className="relative mx-auto mt-4 aspect-[4/3] w-full max-w-sm overflow-hidden rounded-2xl bg-neutral-100">
-        {record?.image ? (
-          <Image src={record.image} alt={record.name} fill unoptimized className="object-cover" />
-        ) : (
-          <div className="flex h-full items-center justify-center text-sm text-neutral-400">
-            No product image
+        <div className="relative mx-auto mt-5 w-full max-w-xs">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-white shadow-[0_12px_32px_rgba(15,23,42,0.12)]">
+            {record?.image ? (
+              <Image
+                src={record.image}
+                alt={record.name}
+                fill
+                unoptimized
+                className="object-cover"
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center text-sm text-neutral-400">
+                No product image
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      {/* status */}
-      <div className="mt-5 flex flex-col items-center gap-2 text-center">
-        {verified ? (
-          <>
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-green-500 text-white">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 12l5 5 9-10" />
-              </svg>
-            </span>
-            <p className="text-xs font-medium text-neutral-800">Product Verified</p>
-          </>
-        ) : (
-          <>
-            <span className="flex h-12 w-12 items-center justify-center bg-red-600 text-white [clip-path:polygon(30%_0,70%_0,100%_30%,100%_70%,70%_100%,30%_100%,0_70%,0_30%)]">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </span>
-            <p className="text-xs font-medium text-red-600">
-              Warning: Verification unknown
-            </p>
-          </>
-        )}
-      </div>
-
-      {/* details card */}
-      <section className="mt-5 rounded-2xl bg-neutral-100 p-4">
-        <Field label="Name" value={record?.name ?? "Unknown product"} big />
-
-        <div className="mt-4 grid grid-cols-2 gap-y-4">
-          <Field label="Product" value={record?.product ?? "—"} />
-          <Field label="Mfg Date" value={formatDate(record?.mfgDate)} right />
-          <Field label="Serial No" value={record?.serialNo ?? code} />
-          <Field label="Exp Date" value={formatDate(record?.expDate)} right />
-        </div>
-
-        <div className="mt-4 text-right">
-          <Field label="Date Scanned" value={scannedOn} right />
+          {/* status seal on the image edge */}
+          <span
+            className={`animate-seal absolute -bottom-7 left-1/2 -ml-7 flex h-14 w-14 items-center justify-center rounded-full text-white ring-4 ring-white ${
+              verified ? "bg-[#12A150]" : "bg-[#D92D20]"
+            }`}
+          >
+            {verified ? (
+              <Check size={28} strokeWidth={3} />
+            ) : (
+              <X size={28} strokeWidth={3} />
+            )}
+          </span>
         </div>
       </section>
 
-      {/* temporary until the bottom nav exists */}
-      <Link
-        href="/scan/camera"
-        className="mx-auto mt-6 rounded-full bg-[#2B5CFF] px-8 py-3 text-sm font-medium text-white active:scale-95"
-      >
-        Scan another product
-      </Link>
+      {/* verdict */}
+      <div className="px-5 pt-6 text-center">
+        <p
+          className={`text-xl font-semibold tracking-tight ${
+            verified ? "text-[#0B7A3E]" : "text-[#B42318]"
+          }`}
+        >
+          {verified ? "Product Verified" : "Warning: Verification unknown"}
+        </p>
+        <p className="mx-auto mt-1.5 max-w-xs text-sm text-neutral-600">
+          {verified
+            ? "This serial number matches the manufacturer's record."
+            : "We couldn't match this code to a genuine record. Check with the seller before you buy or use it."}
+        </p>
+      </div>
+
+      {/* details */}
+      <section className="mx-5 mt-6 rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.06)]">
+        <p className="text-xs text-neutral-500">Name</p>
+        <p className="mt-0.5 text-xl font-bold uppercase tracking-tight text-[#0F172A]">
+          {record?.name ?? "Unknown product"}
+        </p>
+
+        <dl className="mt-4 divide-y divide-[#EEF0F6] text-sm">
+          <Row label="Product" value={record?.product ?? "—"} />
+          <Row label="Serial No" value={record?.serialNo ?? code} />
+          <Row label="Mfg Date" value={formatDate(record?.mfgDate)} />
+          <Row label="Exp Date" value={formatDate(record?.expDate)} />
+          <Row label="Date Scanned" value={scannedOn} />
+        </dl>
+      </section>
+
+      <BottomNav />
     </main>
   );
 }
 
-function Field({
-  label,
-  value,
-  big,
-  right,
-}: {
-  label: string;
-  value: string;
-  big?: boolean;
-  right?: boolean;
-}) {
+function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className={right ? "text-right" : ""}>
-      <p className="text-[10px] text-neutral-500">{label}</p>
-      <p
-        className={
-          big
-            ? "text-xl font-bold uppercase text-neutral-900"
-            : "text-xs font-medium text-neutral-900"
-        }
-      >
+    <div className="flex items-center justify-between gap-4 py-3">
+      <dt className="text-neutral-500">{label}</dt>
+      <dd className="break-all text-right font-medium tabular-nums text-[#0F172A]">
         {value}
-      </p>
+      </dd>
     </div>
   );
 }

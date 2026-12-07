@@ -24,3 +24,17 @@
 .animate-scan-line {
   animation: scan-line 2.4s ease-in-out infinite;
 }
+@keyframes seal-pop {
+  0%   { transform: scale(0.5); opacity: 0; }
+  60%  { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.animate-seal {
+  animation: seal-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.15s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-seal,
+  .animate-scan-line {
+    animation: none;
+  }
+}

@@ -1,38 +1,38 @@
-import Image from "next/image";
 import Link from "next/link";
+import Image from "next/image";
+import BottomNav from "@/components/bottom-nav";
 
 export default function ScanHomePage() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-white px-6 text-center">
-      <div className="flex w-full max-w-sm flex-col items-center gap-[clamp(1rem,2.5vh,1.75rem)]">
-        {/* Scan button */}
-        <Link
-          href="/scan/camera"
-          aria-label="Scan product code"
-          className="relative flex aspect-square items-center justify-center rounded-full bg-[#2B5CFF] shadow-lg shadow-[#2B5CFF]/25 transition hover:bg-[#2452e6] active:scale-95"
-          style={{ width: "clamp(9rem, 38vw, 13rem)" }}
-        >
-          <Image
-            src="/scan.svg"
-            alt=""
-            width={96}
-            height={96}
-            unoptimized
-            aria-hidden="true"
-            style={{ width: "46%", height: "46%" }}
-          />
-        </Link>
+    <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col items-center justify-center bg-[#F6F7FB] px-8 pb-24 text-center">
+      <Link
+        href="/scan/camera"
+        aria-label="Open scanner"
+        className="group rounded-full bg-[#2B5CFF]/5 p-5 transition active:scale-95"
+      >
+        <span className="block rounded-full bg-[#2B5CFF]/10 p-5">
+          <span className="flex h-28 w-28 items-center justify-center rounded-full bg-[#2B5CFF] text-white shadow-[0_16px_36px_rgba(43,92,255,0.4)]">
+             <Image
+              src="/scan.svg"
+              alt=""
+              width={52}
+              height={52}
+              unoptimized
+              aria-hidden="true"
+              style={{ filter: "brightness(0) invert(1)" }}
+            />
+          </span>
+        </span>
+      </Link>
 
-        {/* Text */}
-        <div className="flex flex-col items-center gap-2">
-          <h1 className="text-[clamp(1.5rem,2.2vw,2rem)] font-semibold tracking-tight text-black">
-            Scan here
-          </h1>
-          <p className="max-w-[22ch] text-[clamp(0.8rem,1.1vw,1rem)] leading-snug text-neutral-600">
-            Click button to scan and verify products in minutes
-          </p>
-        </div>
-      </div>
+      <h1 className="mt-8 text-2xl font-semibold tracking-tight text-[#0F172A]">
+        Scan a product
+      </h1>
+      <p className="mt-2 max-w-xs text-sm text-neutral-500">
+        Point your camera at the barcode or QR code on the pack to check if it's genuine.
+      </p>
+
+      <BottomNav />
     </main>
   );
 }
