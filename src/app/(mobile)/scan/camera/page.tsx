@@ -57,7 +57,10 @@ export default function CameraPage() {
 
   const handleScan = (codes: IDetectedBarcode[]) => {
     const value = codes[0]?.rawValue;
-    if (value && !scanned) setScanned(value);
+    if (value && !scanned) {
+      navigator.vibrate?.(100);
+      setScanned(value);
+    }
   };
 
   const handleError = (err: unknown) => {
@@ -101,12 +104,33 @@ export default function CameraPage() {
         />
       )}
 
+      {/* Scan frame: dims everything outside it, like the Figma */}
+      {!error && (
+        <div className="pointer-events-none absolute inset-0 z-10">
+          <div
+            className={`absolute left-1/2 top-[57%] aspect-[1/0.96] w-[90%] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-[28px] border-2 shadow-[0_0_0_100vmax_rgba(0,0,0,0.45)] transition-colors duration-300 ${
+              scanned ? "border-green-400" : "border-white/90"
+            }`}
+          >
+            {/* hint text sits just above the frame */}
+            <p className="absolute inset-x-0 -top-8 text-center text-xs text-white">
+              Let barcode be in the scanner frame
+            </p>
+
+            {/* moving scan line, hidden once a code is found */}
+            {!scanned && (
+              <div className="animate-scan-line absolute inset-x-4 h-0.5 rounded-full bg-[#2B5CFF] shadow-[0_0_8px_#2B5CFF]" />
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Close button (top left) */}
       <button
         type="button"
         onClick={() => router.push("/scan")}
         aria-label="Close scanner"
-        className="absolute left-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white"
+        className="absolute left-4 top-[max(1rem,env(safe-area-inset-top))] z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white active:scale-95"
       >
         <X size={20} />
       </button>
@@ -118,22 +142,12 @@ export default function CameraPage() {
           onClick={toggleTorch}
           aria-label={torchOn ? "Turn off light" : "Turn on light"}
           aria-pressed={torchOn}
-          className={`absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full text-white transition ${
+          className={`absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-20 flex h-10 w-10 items-center justify-center rounded-full text-white transition active:scale-95 ${
             torchOn ? "bg-[#2B5CFF]" : "bg-black/50"
           }`}
         >
           {torchOn ? <Flashlight size={20} /> : <FlashlightOff size={20} />}
         </button>
-      )}
-
-      {/* Scan frame and hint */}
-      {!error && (
-        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-4">
-          <div className="aspect-square w-[70%] max-w-sm rounded-3xl border-4 border-white/90" />
-          <p className="rounded-full bg-black/50 px-4 py-1.5 text-xs text-white">
-            Let the code be in the scanner frame
-          </p>
-        </div>
       )}
 
       {/* Camera error states */}
@@ -161,30 +175,34 @@ export default function CameraPage() {
         </div>
       )}
 
-      {/* Confirm sheet, shown after a successful scan */}
-      {scanned && (
-        <div className="absolute inset-x-0 bottom-0 z-30 rounded-t-3xl bg-white px-6 pb-8 pt-6 text-center">
-          <p className="text-base font-semibold text-black">
-            Proceed to verify product?
-          </p>
-          <div className="mt-4 flex justify-center gap-3">
-            <button
-              type="button"
-              onClick={proceed}
-              className="rounded-full bg-[#2B5CFF] px-8 py-2.5 text-sm font-medium text-white"
-            >
-              Yes
-            </button>
-            <button
-              type="button"
-              onClick={() => setScanned(null)}
-              className="rounded-full bg-neutral-100 px-8 py-2.5 text-sm font-medium text-black"
-            >
-              No, rescan
-            </button>
-          </div>
+      {/* Confirm sheet: slides up after a successful scan */}
+      <div
+        inert={!scanned}
+        className={`absolute inset-x-0 bottom-0 z-30 rounded-t-3xl bg-white px-6 pb-6 pt-6 text-center transition-transform duration-300 ease-out ${
+          scanned ? "translate-y-0" : "translate-y-full"
+        }`}
+      >
+        <p className="text-sm font-semibold text-black">
+          Proceed to verify product?
+        </p>
+        <div className="mt-3 flex justify-center gap-3">
+          <button
+            type="button"
+            onClick={proceed}
+            className="rounded-full bg-[#2B5CFF] px-7 py-1.5 text-xs font-medium text-white active:scale-95"
+          >
+            Yes
+          </button>
+          <button
+            type="button"
+            onClick={() => setScanned(null)}
+            className="rounded-full bg-neutral-200 px-5 py-1.5 text-xs font-medium text-neutral-800 active:scale-95"
+          >
+            No, rescan
+          </button>
         </div>
-      )}
+        <div className="mx-auto mt-5 h-1 w-32 rounded-full bg-black" aria-hidden="true" />
+      </div>
     </main>
   );
 }

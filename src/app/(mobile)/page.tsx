@@ -20,14 +20,12 @@ export default function SplashPage() {
     router.replace(onboarded ? "/scan" : "/onboarding");
   };
 
- useEffect(() => {
-  const isDesktop = window.matchMedia("(min-width: 768px)").matches;
-  if (isDesktop) {
-    router.replace("/onboarding"); // desktop: skip splash, go straight to onboarding
-  } else {
-    setShowSplash(true);
-  }
-}, [router]);
+  useEffect(() => {
+    const isDesktop = window.matchMedia("(min-width: 768px)").matches;
+    if (isDesktop) goNext(); // desktop: skip splash, same onboarded check
+    else setShowSplash(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (!showSplash) return null;
 

@@ -8,3 +8,19 @@
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: none; }
 }
+@keyframes scan-line {
+  0%   { top: 6%; }
+  50%  { top: 92%; }
+  100% { top: 6%; }
+}
+.animate-scan-line {
+  animation: scan-line 2.4s ease-in-out infinite;
+}
+@keyframes scan-line {
+  0%   { top: 6%; }
+  50%  { top: 92%; }
+  100% { top: 6%; }
+}
+.animate-scan-line {
+  animation: scan-line 2.4s ease-in-out infinite;
+}
