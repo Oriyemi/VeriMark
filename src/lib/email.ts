@@ -1,32 +1,51 @@
 
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
-type SendEmailParams = {
+type SendEmailOptions = {
   to: string;
   subject: string;
-  text: string;
+  text?: string;
+  html?: string;
 };
 
 export async function sendEmail({
   to,
   subject,
   text,
-}: SendEmailParams) {
-  if (!process.env.RESEND_API_KEY) {
-    throw new Error("RESEND_API_KEY is not configured.");
+  html,
+}: SendEmailOptions) {
+  const apiKey = process.env.RESEND_API_KEY;
+
+  if (!apiKey) {
+    throw new Error("RESEND_API_KEY is missing from environment variables");
   }
 
-  const { data, error } = await resend.emails.send({
-    from: process.env.EMAIL_FROM || "Veri-Mark <onboarding@resend.dev>",
-    to,
-    subject,
-    text,
-  });
+  if (!text && !html) {
+    throw new Error("An email must contain either text or HTML content");
+  }
+
+  const resend = new Resend(apiKey);
+
+  const from =
+    process.env.EMAIL_FROM || "Veri-Mark <onboarding@resend.dev>";
+
+  const { data, error } = html
+    ? await resend.emails.send({
+        from,
+        to,
+        subject,
+        html,
+        ...(text ? { text } : {}),
+      })
+    : await resend.emails.send({
+        from,
+        to,
+        subject,
+        text: text!,
+      });
 
   if (error) {
-    console.error("Email sending failed:", error);
+    console.error("Resend email error:", error);
     throw new Error(error.message);
   }
 
