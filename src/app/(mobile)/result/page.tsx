@@ -1,15 +1,27 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Check, X } from "lucide-react";
+import { Check, ScanLine, X } from "lucide-react";
 import BottomNav from "@/components/bottom-nav";
 import { formatDate, verifyCode } from "@/lib/products";
 
-export default async function ResultPage({
-  searchParams,
-}: {
+type Props = {
   searchParams: Promise<{ code?: string }>;
-}) {
+};
+
+export default function ResultPage({ searchParams }: Props) {
+  return (
+    <main className="mx-auto min-h-dvh w-full max-w-xl bg-[#F4F5F2] pb-32">
+      <Suspense fallback={<ResultSkeleton />}>
+        <ResultContent searchParams={searchParams} />
+      </Suspense>
+      <BottomNav />
+    </main>
+  );
+}
+
+async function ResultContent({ searchParams }: Props) {
   const { code } = await searchParams;
   if (!code) redirect("/scan");
 
@@ -19,102 +31,136 @@ export default async function ResultPage({
   const scannedOn = new Date().toLocaleDateString("en-GB");
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-xl bg-[#F6F7FB] pb-32">
-      {/* status header */}
+    <>
+      {/* Verdict band: the first thing seen, readable at arm's length */}
       <section
-        className={`rounded-b-[32px] px-5 pb-12 pt-[max(1rem,env(safe-area-inset-top))] ${
-          verified ? "bg-[#E6F6EC]" : "bg-[#FDEBE9]"
+        className={`px-5 pb-8 pt-[max(1rem,env(safe-area-inset-top))] text-white ${
+          verified ? "bg-[#0F5132]" : "bg-[#9F1D1D]"
         }`}
       >
         <header className="flex items-center justify-between">
-          <h1 className="text-sm font-medium text-[#0F172A]">
-            Product verification
-          </h1>
+          <p className="text-sm font-medium text-white/80">Scan result</p>
           <Link
             href="/scan"
-            aria-label="Close"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[#0F172A] transition active:scale-95"
+            aria-label="Close result"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 transition active:scale-95"
           >
             <X size={18} />
           </Link>
         </header>
 
-        <div className="relative mx-auto mt-5 w-full max-w-xs">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-white shadow-[0_12px_32px_rgba(15,23,42,0.12)]">
-            {record?.image ? (
-              <Image
-                src={record.image}
-                alt={record.name}
-                fill
-                unoptimized
-                className="object-cover"
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center text-sm text-neutral-400">
-                No product image
-              </div>
-            )}
+        <div className="mt-8 flex items-end justify-between gap-4">
+          <div>
+            <h1 className="text-4xl font-bold leading-[1.05] tracking-tight">
+              {verified ? "Genuine product" : "Could not verify"}
+            </h1>
+            <p className="mt-3 max-w-[16rem] text-sm leading-relaxed text-white/85">
+              {verified
+                ? "This serial number matches the manufacturer's record."
+                : "No manufacturer record matches this code."}
+            </p>
           </div>
 
-          {/* status seal on the image edge */}
           <span
-            className={`animate-seal absolute -bottom-7 left-1/2 -ml-7 flex h-14 w-14 items-center justify-center rounded-full text-white ring-4 ring-white ${
-              verified ? "bg-[#12A150]" : "bg-[#D92D20]"
-            }`}
+            className="animate-seal flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-white ring-4 ring-white/30"
+            style={{ color: verified ? "#0F5132" : "#9F1D1D" }}
           >
             {verified ? (
-              <Check size={28} strokeWidth={3} />
+              <Check size={40} strokeWidth={3} />
             ) : (
-              <X size={28} strokeWidth={3} />
+              <X size={40} strokeWidth={3} />
             )}
           </span>
         </div>
       </section>
 
-      {/* verdict */}
-      <div className="px-5 pt-6 text-center">
-        <p
-          className={`text-xl font-semibold tracking-tight ${
-            verified ? "text-[#0B7A3E]" : "text-[#B42318]"
-          }`}
-        >
-          {verified ? "Product Verified" : "Warning: Verification unknown"}
-        </p>
-        <p className="mx-auto mt-1.5 max-w-xs text-sm text-neutral-600">
-          {verified
-            ? "This serial number matches the manufacturer's record."
-            : "We couldn't match this code to a genuine record. Check with the seller before you buy or use it."}
-        </p>
-      </div>
-
-      {/* details */}
-      <section className="mx-5 mt-6 rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.06)]">
-        <p className="text-xs text-neutral-500">Name</p>
-        <p className="mt-0.5 text-xl font-bold uppercase tracking-tight text-[#0F172A]">
-          {record?.name ?? "Unknown product"}
-        </p>
-
-        <dl className="mt-4 divide-y divide-[#EEF0F6] text-sm">
-          <Row label="Product" value={record?.product ?? "—"} />
-          <Row label="Serial No" value={record?.serialNo ?? code} />
-          <Row label="Mfg Date" value={formatDate(record?.mfgDate)} />
-          <Row label="Exp Date" value={formatDate(record?.expDate)} />
-          <Row label="Date Scanned" value={scannedOn} />
-        </dl>
+      {/* Product */}
+      <section className="flex items-center gap-4 px-5 pt-6">
+        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-white ring-1 ring-black/5">
+          {record?.image ? (
+            <Image
+              src={record.image}
+              alt={record.name}
+              fill
+              unoptimized
+              className="object-cover"
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center px-2 text-center text-[11px] leading-tight text-neutral-400">
+              No image
+            </div>
+          )}
+        </div>
+        <div className="min-w-0">
+          <h2 className="text-xl font-semibold leading-tight text-[#14201A]">
+            {record?.name ?? "Unknown product"}
+          </h2>
+          <p className="mt-1 text-sm text-neutral-500">
+            {record?.product ?? "No product details on record"}
+          </p>
+        </div>
       </section>
 
-      <BottomNav />
-    </main>
+      {/* Details as a plain ledger, no cards */}
+      <dl className="mx-5 mt-6 divide-y divide-[#DDE1DA] border-y border-[#DDE1DA] text-sm">
+        <Row label="Serial number" value={record?.serialNo ?? code} />
+        <Row label="Manufactured" value={formatDate(record?.mfgDate)} />
+        <Row label="Expires" value={formatDate(record?.expDate)} />
+        <Row label="Scanned on" value={scannedOn} />
+      </dl>
+
+      {/* Guidance only when it matters */}
+      {!verified && (
+        <section className="mx-5 mt-6 border-l-4 border-[#9F1D1D] bg-white py-4 pl-4 pr-4">
+          <h3 className="text-sm font-semibold text-[#14201A]">
+            Before you buy or use it
+          </h3>
+          <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-neutral-600">
+            <li>Check that the code on the pack was read correctly, then scan again.</li>
+            <li>Ask the seller where they sourced the product.</li>
+            <li>If the pack looks tampered with, do not consume it.</li>
+          </ul>
+        </section>
+      )}
+
+      <div className="px-5 pt-8">
+        <Link
+          href="/scan"
+          className={`flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-white transition active:scale-[0.98] ${
+            verified ? "bg-[#0F5132]" : "bg-[#9F1D1D]"
+          }`}
+        >
+          <ScanLine size={18} />
+          Scan another product
+        </Link>
+      </div>
+    </>
   );
 }
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-3">
-      <dt className="text-neutral-500">{label}</dt>
-      <dd className="break-all text-right font-medium tabular-nums text-[#0F172A]">
+    <div className="flex items-baseline justify-between gap-6 py-3.5">
+      <dt className="shrink-0 text-neutral-500">{label}</dt>
+      <dd className="break-all text-right font-medium tabular-nums text-[#14201A]">
         {value}
       </dd>
+    </div>
+  );
+}
+
+function ResultSkeleton() {
+  return (
+    <div className="animate-pulse" aria-busy="true" aria-label="Verifying product">
+      <div className="h-56 bg-neutral-300" />
+      <div className="mx-5 mt-6 flex items-center gap-4">
+        <div className="h-20 w-20 rounded-2xl bg-neutral-200" />
+        <div className="flex-1 space-y-2">
+          <div className="h-5 w-3/4 rounded bg-neutral-200" />
+          <div className="h-4 w-1/2 rounded bg-neutral-200" />
+        </div>
+      </div>
+      <div className="mx-5 mt-6 h-40 rounded bg-neutral-200" />
     </div>
   );
 }

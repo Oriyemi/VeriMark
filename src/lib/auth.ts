@@ -1,216 +1,222 @@
-
 import { betterAuth } from "better-auth";
-import { Pool } from "pg";
-import { createElement } from "react";
-import { render } from "@react-email/render";
-
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { nextCookies } from "better-auth/next-js";
+import { after, userAgentFromString } from "next/server";
+import { db } from "@/lib/db";
 import {
-  magicLink,
-  emailOTP,
-} from "better-auth/plugins";
+  sendNewLoginEmail,
+  sendPasswordChangedEmail,
+  sendResetPasswordEmail,
+  sendVerifyEmail,
+  sendWelcomeEmail,
+} from "@/lib/email";
 
-import { createAuthMiddleware } from "better-auth/api";
-
-import { sendEmail } from "@/lib/email";
-
-import VerifyEmail from "@/emails/auth/VerifyEmail";
-import ResetPassword from "@/emails/auth/ResetPassword";
-import WelcomeEmail from "@/emails/auth/WelcomeEmail";
-import MagicLinkEmail from "@/emails/auth/MagicLinkEmail";
-import OtpEmail from "@/emails/auth/OtpEmail";
-import NewLoginEmail from "@/emails/auth/NewLoginEmail";
-import PasswordChange from "@/emails/auth/PasswordChange";
-
-const appUrl = process.env.BETTER_AUTH_URL;
-
-if (!appUrl) {
-  throw new Error("BETTER_AUTH_URL is missing");
+// Sends an email after the response has gone back to the browser, so a slow
+// or failed send never blocks sign-in and response timing can't reveal which
+// emails are registered. Failures are only logged: check the Vercel function
+// logs for "[email] send failed" if an email doesn't arrive.
+function sendInBackground(send: () => Promise<unknown>) {
+  after(async () => {
+    try {
+      await send();
+    } catch (error) {
+      console.error("[email] send failed:", error);
+    }
+  });
 }
 
-async function renderEmail(
-  component: React.ReactElement
-) {
-  return await render(component);
+function describeDevice(userAgent: string | null | undefined) {
+  if (!userAgent) return undefined;
+  const { browser, os } = userAgentFromString(userAgent);
+  if (browser.name && os.name) return `${browser.name} on ${os.name}`;
+  return browser.name ?? os.name;
 }
+
+// Per-email limit for "resend confirmation email".
+const VERIFY_EMAIL_RESEND_LIMIT = 5;
+const VERIFY_EMAIL_RESEND_WINDOW_MS = 60 * 60 * 1000;
 
 export const auth = betterAuth({
-  appName: "Veri-Mark",
+  database: db,
 
-  database: new Pool({
-    connectionString: process.env.DATABASE_URL,
-    max: 5,
-  }),
+  trustedOrigins: [
+    "http://localhost:3000",
+    "https://veri-mark-six.vercel.app",
+  ],
+
+  // Counts live in the database, so they are shared across serverless
+  // instances on Vercel (the default in-memory store is not). This needs the
+  // rateLimit table: run `npx @better-auth/cli migrate`.
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+    window: 60,
+    max: 100,
+    customRules: {
+      "/sign-in/email": { window: 60, max: 5 },
+      "/sign-up/email": { window: 60, max: 5 },
+      "/request-password-reset": { window: 300, max: 3 },
+      "/forget-password": { window: 300, max: 3 },
+    },
+  },
+
+  user: {
+    additionalFields: {
+      onboarded: {
+        type: "boolean",
+        required: false,
+        defaultValue: false,
+        input: false,
+      },
+      role: {
+        type: "string",
+        required: false,
+        input: false,
+      },
+      verificationStatus: {
+        type: "string",
+        required: false,
+        defaultValue: "unverified",
+        input: false,
+        fieldName: "verification_status",
+      },
+    },
+  },
 
   emailAndPassword: {
     enabled: true,
+    minPasswordLength: 8,
+    // Sign-in is blocked until the email is confirmed.
     requireEmailVerification: true,
 
     sendResetPassword: async ({ user, url }) => {
-      const html = await renderEmail(
-        createElement(ResetPassword, { url })
+      sendInBackground(() =>
+        sendResetPasswordEmail(user.email, { name: user.name, resetUrl: url }),
       );
-
-      await sendEmail({
-        to: user.email,
-        subject: "Reset your VeriMark password",
-        html,
-        text: `Reset your VeriMark password using this link: ${url}`,
-      });
     },
 
     onPasswordReset: async ({ user }) => {
-      const date = new Date().toLocaleString("en-NG", {
-        dateStyle: "medium",
-        timeStyle: "short",
-        timeZone: "Africa/Lagos",
-      });
+      sendInBackground(() => sendPasswordChangedEmail(user.email));
+    },
 
-      const html = await renderEmail(
-        createElement(PasswordChange, { date })
-      );
+    revokeSessionsOnPasswordReset: true,
+  },
 
-      await sendEmail({
-        to: user.email,
-        subject: "Your VeriMark password has been changed",
-        html,
-        text: `Your VeriMark password was changed on ${date}. If this wasn't you, contact support.`,
-      });
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
     },
   },
 
   emailVerification: {
     sendOnSignUp: true,
-    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
 
     sendVerificationEmail: async ({ user, url }) => {
-      const html = await renderEmail(
-        createElement(VerifyEmail, { url })
+      sendInBackground(() =>
+        sendVerifyEmail(user.email, { name: user.name, verifyUrl: url }),
       );
-
-      await sendEmail({
-        to: user.email,
-        subject: "Verify your VeriMark email address",
-        html,
-        text: `Welcome to VeriMark! Verify your email here: ${url}`,
-      });
     },
 
     afterEmailVerification: async (user) => {
-      const html = await renderEmail(
-        createElement(WelcomeEmail, {
-          name: user.name,
-          dashboardUrl: appUrl,
-        })
-      );
+      sendInBackground(() => sendWelcomeEmail(user.email, { name: user.name }));
+    },
+  },
 
-      await sendEmail({
-        to: user.email,
-        subject: "Welcome to VeriMark!",
-        html,
-        text: `Welcome to VeriMark, ${user.name}! Your email is verified. Visit ${appUrl} to continue.`,
+  hooks: {
+    // Rate limit "resend confirmation email" per recipient address. The
+    // counter is a row in Better Auth's `verification` table that expires
+    // with the window. Every request counts, including unknown addresses, so
+    // the limit can't be used to find out which emails are registered.
+    // Note: this uses internalAdapter methods, so pin the better-auth version.
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/send-verification-email") return;
+
+      const email =
+        typeof ctx.body?.email === "string"
+          ? ctx.body.email.trim().toLowerCase()
+          : "";
+      if (!email) return;
+
+      const { internalAdapter } = ctx.context;
+      const identifier = `verify-email-limit:${email}`;
+      const counter = await internalAdapter.findVerificationValue(identifier);
+      const msLeft = counter
+        ? new Date(counter.expiresAt).getTime() - Date.now()
+        : 0;
+
+      if (!counter || msLeft <= 0) {
+        if (counter) {
+          await internalAdapter.deleteVerificationByIdentifier(identifier);
+        }
+        await internalAdapter.createVerificationValue({
+          identifier,
+          value: "1",
+          expiresAt: new Date(Date.now() + VERIFY_EMAIL_RESEND_WINDOW_MS),
+        });
+        return;
+      }
+
+      const sent = Number(counter.value);
+      if (sent >= VERIFY_EMAIL_RESEND_LIMIT) {
+        const minutes = Math.ceil(msLeft / 60_000);
+        throw new APIError("TOO_MANY_REQUESTS", {
+          message: `Too many confirmation emails. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`,
+        });
+      }
+
+      await internalAdapter.updateVerificationByIdentifier(identifier, {
+        value: String(sent + 1),
       });
+    }),
+  },
+
+  databaseHooks: {
+    user: {
+      create: {
+        // Welcome email for accounts that are already verified at creation
+        // (Google sign-in).
+        after: async (user) => {
+          if (!user.emailVerified) return;
+          sendInBackground(() => sendWelcomeEmail(user.email, { name: user.name }));
+        },
+      },
+    },
+
+    session: {
+      create: {
+        // "New sign-in" alert. Skips sessions created by sign-up or by
+        // clicking the confirmation link.
+        after: async (session, ctx) => {
+          if (!ctx) return;
+
+          const isSignIn =
+            ctx.path.startsWith("/sign-in") || ctx.path.startsWith("/callback");
+          if (!isSignIn) return;
+
+          const user = await ctx.context.internalAdapter.findUserById(
+            session.userId,
+          );
+          if (!user) return;
+
+          // A brand-new account gets the welcome email instead.
+          const accountAgeMs = Date.now() - new Date(user.createdAt).getTime();
+          if (accountAgeMs < 60_000) return;
+
+          sendInBackground(() =>
+            sendNewLoginEmail(user.email, {
+              time: new Date(session.createdAt),
+              device: describeDevice(session.userAgent),
+              ipAddress: session.ipAddress ?? undefined,
+            }),
+          );
+        },
+      },
     },
   },
 
   plugins: [
-    // Passwordless sign-in through email links
-    magicLink({
-      sendMagicLink: async ({ email, url }) => {
-        const html = await renderEmail(
-          createElement(MagicLinkEmail, { url })
-        );
-
-        await sendEmail({
-          to: email,
-          subject: "Your VeriMark sign-in link",
-          html,
-          text: `Use this link to sign in to VeriMark: ${url}`,
-        });
-      },
-    }),
-
-    // One-time password authentication
-    emailOTP({
-      async sendVerificationOTP({ email, otp, type }) {
-        const purpose =
-          type === "sign-in"
-            ? "sign in to your VeriMark account"
-            : type === "email-verification"
-              ? "verify your email address"
-              : "reset your VeriMark password";
-
-        const subject =
-          type === "sign-in"
-            ? "Your VeriMark sign-in code"
-            : type === "email-verification"
-              ? "Verify your VeriMark email"
-              : "Your VeriMark password reset code";
-
-        const html = await renderEmail(
-          createElement(OtpEmail, {
-            otp,
-            purpose,
-            expirationMinutes: 5,
-          })
-        );
-
-        await sendEmail({
-          to: email,
-          subject,
-          html,
-          text: `Your VeriMark verification code is ${otp}. Use it to ${purpose}.`,
-        });
-      },
-    }),
+    nextCookies(), // keep this last
   ],
-
-  // Send a notification after a successful new sign-in
-  hooks: {
-    after: createAuthMiddleware(async (ctx) => {
-      const loginPaths = [
-        "/sign-in/email",
-        "/sign-in/social",
-        "/sign-in/email-otp",
-        "/magic-link/verify",
-      ];
-
-      if (!loginPaths.includes(ctx.path)) {
-        return;
-      }
-
-      const session = ctx.context.newSession;
-
-      if (!session) {
-        return;
-      }
-
-      const user = session.user;
-
-      const date = new Date().toLocaleString("en-NG", {
-        dateStyle: "medium",
-        timeStyle: "short",
-        timeZone: "Africa/Lagos",
-      });
-
-      try {
-        const html = await renderEmail(
-          createElement(NewLoginEmail, {
-            date,
-          })
-        );
-
-        await sendEmail({
-          to: user.email,
-          subject: "New login to your VeriMark account",
-          html,
-          text: `A new login to your VeriMark account was detected on ${date}. If this wasn't you, secure your account.`,
-        });
-      } catch (error) {
-        console.error(
-          "New login notification failed:",
-          error
-        );
-      }
-    }),
-  },
 });
