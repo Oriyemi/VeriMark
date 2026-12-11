@@ -110,19 +110,27 @@ export const auth = betterAuth({
   },
 
   emailVerification: {
-    sendOnSignUp: true,
-    autoSignInAfterVerification: true,
+  sendOnSignUp: true,
+  sendOnSignIn: true,
+  autoSignInAfterVerification: true,
 
-    sendVerificationEmail: async ({ user, url }) => {
-      sendInBackground(() =>
-        sendVerifyEmail(user.email, { name: user.name, verifyUrl: url }),
-      );
-    },
+  sendVerificationEmail: async ({ user, url }) => {
+    console.log("[email] Scheduling verification email:", user.email);
 
-    afterEmailVerification: async (user) => {
-      sendInBackground(() => sendWelcomeEmail(user.email, { name: user.name }));
-    },
+    sendInBackground(() =>
+      sendVerifyEmail(user.email, {
+        name: user.name,
+        verifyUrl: url,
+      }),
+    );
   },
+
+  afterEmailVerification: async (user) => {
+    sendInBackground(() =>
+      sendWelcomeEmail(user.email, { name: user.name }),
+    );
+  },
+},
 
   hooks: {
     // Rate limit "resend confirmation email" per recipient address. The

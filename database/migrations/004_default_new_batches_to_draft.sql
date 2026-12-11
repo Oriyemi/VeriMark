@@ -1,0 +1,2 @@
+ALTER TABLE batches
+ALTER COLUMN status SET DEFAULT 'draft';

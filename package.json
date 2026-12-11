@@ -2,12 +2,13 @@
   "name": "veri-mark",
   "version": "0.1.0",
   "private": true,
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
-  },
+ "scripts": {
+  "dev": "next dev",
+  "build": "next build",
+  "start": "next start",
+  "lint": "eslint",
+  "db:migrate": "node --env-file=.env.local database/migrate.js"
+},
   "dependencies": {
     "@react-email/components": "^1.0.12",
     "@react-email/render": "^2.3.1",
