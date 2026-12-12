@@ -1,5 +1,7 @@
 
+import Link from "next/link";
 import { db } from "@/lib/db";
+import CompanyStatusButton from "@/components/admin/company-status-button";
 
 export const instant = false;
 
@@ -12,21 +14,26 @@ type Company = {
   phone: string | null;
   status: string;
   created_at: Date;
+  member_count: number;
 };
 
 export default async function CompaniesPage() {
   const result = await db.query(`
     SELECT
-      id,
-      registered_name,
-      registration_number,
-      company_code,
-      industry,
-      phone,
-      status,
-      created_at
-    FROM companies
-    ORDER BY created_at DESC
+      c.id,
+      c.registered_name,
+      c.registration_number,
+      c.company_code,
+      c.industry,
+      c.phone,
+      c.status,
+      c.created_at,
+      COUNT(cm.id)::int AS member_count
+    FROM companies c
+    LEFT JOIN company_members cm
+      ON cm.company_id = c.id
+    GROUP BY c.id
+    ORDER BY c.created_at DESC
   `);
 
   const companies = result.rows as Company[];
@@ -38,23 +45,29 @@ export default async function CompaniesPage() {
     },
     {
       label: "Active companies",
-      value: companies.filter((company) => company.status === "active").length,
+      value: companies.filter(
+        (company) => company.status === "active"
+      ).length,
     },
     {
       label: "Suspended companies",
-      value: companies.filter((company) => company.status === "suspended").length,
+      value: companies.filter(
+        (company) => company.status === "suspended"
+      ).length,
     },
   ];
 
   return (
-    <div>
+    <div className="mx-auto max-w-6xl">
       <div className="mb-8">
         <p className="text-sm font-medium text-[#315CF5]">
           Administration
         </p>
+
         <h2 className="mt-1 text-2xl font-bold text-[#172033]">
           Registered companies
         </h2>
+
         <p className="mt-2 text-sm text-[#7B8494]">
           View and monitor all companies registered on VeriMark.
         </p>
@@ -66,7 +79,10 @@ export default async function CompaniesPage() {
             key={stat.label}
             className="rounded-xl border border-[#E9ECF2] bg-white p-5"
           >
-            <p className="text-sm text-[#7B8494]">{stat.label}</p>
+            <p className="text-sm text-[#7B8494]">
+              {stat.label}
+            </p>
+
             <p className="mt-2 text-2xl font-bold text-[#172033]">
               {stat.value}
             </p>
@@ -79,6 +95,7 @@ export default async function CompaniesPage() {
           <h3 className="font-semibold text-[#172033]">
             All companies
           </h3>
+
           <p className="mt-1 text-sm text-[#7B8494]">
             {companies.length} registered company(ies)
           </p>
@@ -89,6 +106,7 @@ export default async function CompaniesPage() {
             <h3 className="font-semibold text-[#172033]">
               No registered companies yet
             </h3>
+
             <p className="mt-2 text-sm text-[#7B8494]">
               Companies will appear here after their applications
               have been approved and registration completed.
@@ -102,18 +120,27 @@ export default async function CompaniesPage() {
                   <th className="px-6 py-4">Company</th>
                   <th className="px-6 py-4">Company code</th>
                   <th className="px-6 py-4">Industry</th>
+                  <th className="px-6 py-4">Members</th>
                   <th className="px-6 py-4">Date registered</th>
                   <th className="px-6 py-4">Status</th>
+                  <th className="px-6 py-4">Action</th>
                 </tr>
               </thead>
 
               <tbody className="divide-y divide-[#E9ECF2]">
                 {companies.map((company) => (
-                  <tr key={company.id}>
+                  <tr
+                    key={company.id}
+                    className="hover:bg-[#FAFBFD]"
+                  >
                     <td className="px-6 py-4">
-                      <p className="font-semibold text-[#172033]">
+                      <Link
+                        href={`/admin/companies/${company.id}`}
+                        className="font-semibold text-[#172033] hover:text-[#315CF5]"
+                      >
                         {company.registered_name}
-                      </p>
+                      </Link>
+
                       <p className="mt-1 text-xs text-[#7B8494]">
                         {company.registration_number}
                       </p>
@@ -125,6 +152,10 @@ export default async function CompaniesPage() {
 
                     <td className="px-6 py-4 text-[#657084]">
                       {company.industry}
+                    </td>
+
+                    <td className="px-6 py-4 text-[#657084]">
+                      {company.member_count}
                     </td>
 
                     <td className="px-6 py-4 text-[#657084]">
@@ -143,6 +174,13 @@ export default async function CompaniesPage() {
                       >
                         {company.status}
                       </span>
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <CompanyStatusButton
+                        companyId={company.id}
+                        status={company.status}
+                      />
                     </td>
                   </tr>
                 ))}
