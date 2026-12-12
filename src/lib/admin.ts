@@ -48,3 +48,43 @@ export async function requireSuperAdmin() {
 
   return admin;
 }
+
+// API authentication: checks access without redirecting.
+// Database errors are allowed to propagate to the API route.
+export async function getSuperAdminForApi(requestHeaders: Headers) {
+  const session = await auth.api.getSession({
+    headers: requestHeaders,
+  });
+
+  if (!session) {
+    return {
+      authorized: false as const,
+      status: 401,
+      message: "You must sign in to continue.",
+    };
+  }
+
+  const result = await db.query(
+    `SELECT admin_role
+     FROM admin_users
+     WHERE user_id = $1
+       AND status = 'active'
+     LIMIT 1`,
+    [session.user.id]
+  );
+
+  const admin = result.rows[0];
+
+  if (!admin || admin.admin_role !== "super_admin") {
+    return {
+      authorized: false as const,
+      status: 403,
+      message: "You are not authorised to perform this action.",
+    };
+  }
+
+  return {
+    authorized: true as const,
+    user: session.user,
+  };
+}

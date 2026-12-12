@@ -1,6 +1,9 @@
 
 import { db } from "@/lib/db";
 
+// Allow this dashboard to load database data at request time.
+export const instant = false;
+
 export default async function AdminDashboardPage() {
   const result = await db.query(`
     SELECT

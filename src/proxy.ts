@@ -10,7 +10,12 @@ const AUTH_PAGES = ["/sign-up", "/sign-in"];
 // Pages a signed-out desktop user is allowed to open. The reset pages must be
 // here, or the link in the password-reset email is redirected to /sign-up.
 // Use the real path of your reset-password page.
-const PUBLIC_DESKTOP = [...AUTH_PAGES, "/forget-password", "/reset-password"];
+const PUBLIC_DESKTOP = [
+  ...AUTH_PAGES,
+  "/forget-password",
+  "/reset-password",
+  "/admin/sign-in",
+];
 
 // Pages that only exist for mobile users
 const MOBILE_ONLY = ["/", "/onboarding", "/scan", "/result", "/home", "/products"];
