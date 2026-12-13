@@ -2,7 +2,7 @@
 import { createElement, type ReactElement } from "react";
 import { render } from "@react-email/render";
 import { Resend } from "resend";
-
+import EmployeeInvitationEmail from "@/emails/company/employeeInvitationEmail";
 import NewLoginEmail from "@/emails/auth/NewLoginEmail";
 import PasswordChangeEmail from "@/emails/auth/PasswordChange";
 import ResetPasswordEmail from "@/emails/auth/ResetPassword";
@@ -215,5 +215,25 @@ export function sendCompanyDocumentsRequestEmail(
     to,
     "Additional documents required for your VeriMark application",
     createElement(CompanyDocumentsRequestEmail, props)
+  );
+}
+export function sendEmployeeInvitationEmail(
+  to: string,
+  props: {
+    contactName: string;
+    companyName: string;
+    role: "manager" | "employee";
+    invitationUrl: string;
+  }
+) {
+  return send(
+    to,
+    `Your invitation to join ${props.companyName} on VeriMark`,
+    createElement(EmployeeInvitationEmail, {
+      contactName: props.contactName,
+      companyName: props.companyName,
+      role: props.role,
+      invitationUrl: props.invitationUrl,
+    })
   );
 }

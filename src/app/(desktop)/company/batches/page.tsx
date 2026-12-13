@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import RegenerateButton from "./regenerate-button";
 
 export default async function CompanyBatchesPage() {
   const session = await auth.api.getSession({
@@ -15,7 +16,8 @@ export default async function CompanyBatchesPage() {
   const companyResult = await db.query(
     `SELECT
        c.id AS company_id,
-       c.registered_name
+       c.registered_name,
+       cm.role AS current_role
      FROM company_members cm
      JOIN companies c ON c.id = cm.company_id
      WHERE cm.user_id = $1
@@ -29,6 +31,10 @@ export default async function CompanyBatchesPage() {
   const company = companyResult.rows[0];
 
   if (!company) redirect("/company/apply");
+
+  const canRegenerate = ["owner", "manager"].includes(
+    company.current_role,
+  );
 
   const batchesResult = await db.query(
     `SELECT
@@ -147,6 +153,7 @@ export default async function CompanyBatchesPage() {
                     <th className="px-6 py-4 font-medium">Scans</th>
                     <th className="px-6 py-4 font-medium">Status</th>
                     <th className="px-6 py-4 font-medium">Created</th>
+                    <th className="px-6 py-4 font-medium">Actions</th>
                   </tr>
                 </thead>
 
@@ -190,21 +197,29 @@ export default async function CompanyBatchesPage() {
                       </td>
 
                       <td className="px-6 py-4">
-                        <span className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${
-                          batch.status === "active"
-                            ? "bg-emerald-50 text-emerald-700"
-                            : batch.status === "recalled"
-                              ? "bg-red-50 text-red-700"
-                              : batch.status === "expired"
-                                ? "bg-slate-100 text-slate-600"
-                                : "bg-amber-50 text-amber-700"
-                        }`}>
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${
+                            batch.status === "active"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : batch.status === "recalled"
+                                ? "bg-red-50 text-red-700"
+                                : batch.status === "expired"
+                                  ? "bg-slate-100 text-slate-600"
+                                  : "bg-amber-50 text-amber-700"
+                          }`}
+                        >
                           {batch.status}
                         </span>
                       </td>
 
                       <td className="whitespace-nowrap px-6 py-4 text-[#64748B]">
                         {new Date(batch.created_at).toLocaleDateString("en-GB")}
+                      </td>
+
+                      <td className="px-6 py-4">
+                        {canRegenerate && batch.status === "active" && (
+                          <RegenerateButton batchId={batch.id} />
+                        )}
                       </td>
                     </tr>
                   ))}
