@@ -8,21 +8,18 @@ import PasswordChangeEmail from "@/emails/auth/PasswordChange";
 import ResetPasswordEmail from "@/emails/auth/ResetPassword";
 import VerifyEmail from "@/emails/auth/VerifyEmail";
 import WelcomeEmail from "@/emails/auth/WelcomeEmail";
+
 import CompanyInvitationEmail from "@/emails/company/companyInvitationEmail";
+import CompanyRejectionEmail from "@/emails/company/companyRejectionEmail";
+import CompanyDocumentsRequestEmail from "@/emails/company/companyDocumentsRequestEmail";
 
 // How email works in this app:
 //
-//   src/emails/**     the templates. What each email looks like and says.
-//   src/lib/email.ts  this file. One send function per email. Each one picks
-//                     the template, sets the subject and fills in the links.
-//   callers           src/lib/auth.ts. It calls a send function and never
-//                     touches Resend or a template.
+//   src/emails/**     Email templates.
+//   src/lib/email.ts  Email sending functions.
+//   callers           Application and authentication logic.
 //
-// To add an email: add a template under src/emails, then add a send function
-// at the bottom of this file.
-//
-// Needs RESEND_API_KEY, EMAIL_FROM and BETTER_AUTH_URL in .env.local and in
-// the Vercel environment variables.
+// Requires RESEND_API_KEY, EMAIL_FROM and BETTER_AUTH_URL.
 
 let client: Resend | undefined;
 
@@ -35,7 +32,7 @@ function getClient() {
   return client;
 }
 
-// Turns an app path such as "/dashboard" into a full link.
+// Turns an app path into a full URL.
 function appUrl(path: string) {
   if (!process.env.BETTER_AUTH_URL) {
     throw new Error("BETTER_AUTH_URL is not set");
@@ -55,8 +52,12 @@ function formatDate(date: Date) {
   return `${formatted} UTC`;
 }
 
-// Renders and sends every email through Resend.
-async function send(to: string, subject: string, template: ReactElement) {
+// Renders and sends emails through Resend.
+async function send(
+  to: string,
+  subject: string,
+  template: ReactElement
+) {
   const from = process.env.EMAIL_FROM;
 
   if (!from) {
@@ -89,37 +90,37 @@ async function send(to: string, subject: string, template: ReactElement) {
 
 export function sendVerifyEmail(
   to: string,
-  props: { name: string; verifyUrl: string },
+  props: { name: string; verifyUrl: string }
 ) {
   return send(
     to,
     "Confirm your email address",
-    createElement(VerifyEmail, { url: props.verifyUrl }),
+    createElement(VerifyEmail, { url: props.verifyUrl })
   );
 }
 
 export function sendWelcomeEmail(
   to: string,
-  props: { name: string },
+  props: { name: string }
 ) {
   return send(
     to,
     "Welcome to VeriMark",
     createElement(WelcomeEmail, {
       name: props.name,
-      dashboardUrl: appUrl("/dashboard"),
-    }),
+      dashboardUrl: appUrl("/company/dashboard"),
+    })
   );
 }
 
 export function sendResetPasswordEmail(
   to: string,
-  props: { name: string; resetUrl: string },
+  props: { name: string; resetUrl: string }
 ) {
   return send(
     to,
     "Reset your VeriMark password",
-    createElement(ResetPasswordEmail, { url: props.resetUrl }),
+    createElement(ResetPasswordEmail, { url: props.resetUrl })
   );
 }
 
@@ -130,13 +131,13 @@ export function sendPasswordChangedEmail(to: string) {
     createElement(PasswordChangeEmail, {
       date: formatDate(new Date()),
       securityUrl: appUrl("/forget-password"),
-    }),
+    })
   );
 }
 
 export function sendNewLoginEmail(
   to: string,
-  props: { time: Date; device?: string; ipAddress?: string },
+  props: { time: Date; device?: string; ipAddress?: string }
 ) {
   return send(
     to,
@@ -148,7 +149,7 @@ export function sendNewLoginEmail(
         ? `IP address ${props.ipAddress}`
         : undefined,
       securityUrl: appUrl("/forget-password"),
-    }),
+    })
   );
 }
 
@@ -162,7 +163,7 @@ export function sendCompanyInvitationEmail(
     contactName: string;
     companyName: string;
     invitationUrl: string;
-  },
+  }
 ) {
   return send(
     to,
@@ -171,6 +172,48 @@ export function sendCompanyInvitationEmail(
       contactName: props.contactName,
       companyName: props.companyName,
       invitationUrl: props.invitationUrl,
-    }),
+    })
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Company rejection email
+// ---------------------------------------------------------------------------
+
+export function sendCompanyRejectionEmail(
+  to: string,
+  props: {
+    contactName: string;
+    companyName: string;
+  }
+) {
+  return send(
+    to,
+    "Update on your VeriMark company application",
+    createElement(CompanyRejectionEmail, props)
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Additional documents request email
+// ---------------------------------------------------------------------------
+
+export function sendCompanyDocumentsRequestEmail(
+  to: string,
+  props: {
+    contactName: string;
+    companyName: string;
+    applicationReference: string;
+    documents: {
+      name: string;
+      reason: string;
+      instructions?: string;
+    }[];
+  }
+) {
+  return send(
+    to,
+    "Additional documents required for your VeriMark application",
+    createElement(CompanyDocumentsRequestEmail, props)
   );
 }

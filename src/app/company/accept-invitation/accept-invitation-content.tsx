@@ -38,7 +38,7 @@ export default function AcceptInvitationContent() {
         return;
       }
 
-      window.location.href = "/dashboard";
+      window.location.href = "/company/dashboard";
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {

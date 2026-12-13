@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import ReviewActions from "./review-actions";
+import DocumentRequestActions from "./document-request-actions";
 
 export const instant = false;
 
@@ -21,6 +22,36 @@ type Application = {
   created_at: Date;
   updated_at: Date;
 };
+
+type DocumentRequest = {
+  id: string;
+  document_name: string;
+  reason: string;
+  instructions: string | null;
+  status: string;
+  original_filename: string | null;
+  requested_at: Date;
+  submitted_at: Date | null;
+  reviewed_at: Date | null;
+};
+
+function formatDate(value: Date | null) {
+  if (!value) return "Not yet";
+  return new Date(value).toLocaleString();
+}
+
+function statusStyle(status: string) {
+  switch (status) {
+    case "accepted":
+      return "bg-green-50 text-green-700";
+    case "submitted":
+      return "bg-blue-50 text-blue-700";
+    case "rejected":
+      return "bg-red-50 text-red-700";
+    default:
+      return "bg-amber-50 text-amber-700";
+  }
+}
 
 export default async function ApplicationDetailsPage({
   params,
@@ -56,6 +87,26 @@ export default async function ApplicationDetailsPage({
 
   const application = result.rows[0] as Application;
 
+  const documentRequestsResult = await db.query(
+    `SELECT
+      id,
+      document_name,
+      reason,
+      instructions,
+      status,
+      original_filename,
+      requested_at,
+      submitted_at,
+      reviewed_at
+    FROM document_requests
+    WHERE application_id = $1
+    ORDER BY requested_at DESC`,
+    [id]
+  );
+
+  const documentRequests =
+    documentRequestsResult.rows as DocumentRequest[];
+
   return (
     <div className="mx-auto max-w-5xl">
       <Link
@@ -87,27 +138,21 @@ export default async function ApplicationDetailsPage({
 
           <div className="space-y-4">
             <div>
-              <p className="text-xs text-[#7B8494]">
-                Registered company name
-              </p>
+              <p className="text-xs text-[#7B8494]">Registered company name</p>
               <p className="mt-1 text-sm font-medium text-[#172033]">
                 {application.registered_name}
               </p>
             </div>
 
             <div>
-              <p className="text-xs text-[#7B8494]">
-                Registration number
-              </p>
+              <p className="text-xs text-[#7B8494]">Registration number</p>
               <p className="mt-1 text-sm font-medium text-[#172033]">
                 {application.registration_number}
               </p>
             </div>
 
             <div>
-              <p className="text-xs text-[#7B8494]">
-                Industry
-              </p>
+              <p className="text-xs text-[#7B8494]">Industry</p>
               <p className="mt-1 text-sm font-medium text-[#172033]">
                 {application.industry}
               </p>
@@ -122,27 +167,21 @@ export default async function ApplicationDetailsPage({
 
           <div className="space-y-4">
             <div>
-              <p className="text-xs text-[#7B8494]">
-                Contact person
-              </p>
+              <p className="text-xs text-[#7B8494]">Contact person</p>
               <p className="mt-1 text-sm font-medium text-[#172033]">
                 {application.contact_name}
               </p>
             </div>
 
             <div>
-              <p className="text-xs text-[#7B8494]">
-                Email address
-              </p>
+              <p className="text-xs text-[#7B8494]">Email address</p>
               <p className="mt-1 text-sm font-medium text-[#172033]">
                 {application.contact_email}
               </p>
             </div>
 
             <div>
-              <p className="text-xs text-[#7B8494]">
-                Phone number
-              </p>
+              <p className="text-xs text-[#7B8494]">Phone number</p>
               <p className="mt-1 text-sm font-medium text-[#172033]">
                 {application.phone || "Not provided"}
               </p>
@@ -166,20 +205,126 @@ export default async function ApplicationDetailsPage({
           </h3>
 
           <p className="text-sm font-semibold capitalize text-[#172033]">
-            {application.status.replace("_", " ")}
+            {application.status.replace(/_/g, " ")}
           </p>
 
           <p className="mt-3 text-xs text-[#7B8494]">
-            Submitted: {new Date(application.created_at).toLocaleString()}
+            Submitted: {formatDate(application.created_at)}
           </p>
 
           {application.reviewed_at && (
             <p className="mt-2 text-xs text-[#7B8494]">
-              Last reviewed: {new Date(application.reviewed_at).toLocaleString()}
+              Last reviewed: {formatDate(application.reviewed_at)}
             </p>
           )}
         </section>
       </div>
+
+      <section className="mt-6 rounded-xl border border-[#E9ECF2] bg-white p-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-semibold text-[#172033]">
+              Additional documents requested
+            </h3>
+            <p className="mt-1 text-sm text-[#7B8494]">
+              Documents requested from this company during the review process.
+            </p>
+          </div>
+
+          <span className="rounded-full bg-[#F1F4FA] px-3 py-1 text-xs font-medium text-[#657084]">
+            {documentRequests.length}{" "}
+            {documentRequests.length === 1 ? "request" : "requests"}
+          </span>
+        </div>
+
+        {documentRequests.length === 0 ? (
+          <div className="rounded-lg bg-[#F8F9FB] p-5 text-center">
+            <p className="text-sm text-[#7B8494]">
+              No additional documents have been requested.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {documentRequests.map((document) => (
+              <div
+                key={document.id}
+                className="rounded-lg border border-[#E9ECF2] p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <h4 className="font-semibold text-[#172033]">
+                    {document.document_name}
+                  </h4>
+
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${statusStyle(
+                      document.status
+                    )}`}
+                  >
+                    {document.status.replace(/_/g, " ")}
+                  </span>
+                </div>
+
+                <div className="mt-4 space-y-3">
+                  <div>
+                    <p className="text-xs text-[#7B8494]">Reason for request</p>
+                    <p className="mt-1 text-sm text-[#344054]">
+                      {document.reason}
+                    </p>
+                  </div>
+
+                  {document.instructions && (
+                    <div>
+                      <p className="text-xs text-[#7B8494]">Instructions</p>
+                      <p className="mt-1 text-sm text-[#344054]">
+                        {document.instructions}
+                      </p>
+                    </div>
+                  )}
+
+                  {document.original_filename && (
+                    <div>
+                      <p className="text-xs text-[#7B8494]">
+                        Submitted filename
+                      </p>
+                      <p className="mt-1 text-sm font-medium text-[#344054]">
+                        {document.original_filename}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="grid gap-3 border-t border-[#E9ECF2] pt-3 sm:grid-cols-3">
+                    <div>
+                      <p className="text-xs text-[#7B8494]">Requested</p>
+                      <p className="mt-1 text-xs text-[#344054]">
+                        {formatDate(document.requested_at)}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-[#7B8494]">Submitted</p>
+                      <p className="mt-1 text-xs text-[#344054]">
+                        {formatDate(document.submitted_at)}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-[#7B8494]">Reviewed</p>
+                      <p className="mt-1 text-xs text-[#344054]">
+                        {formatDate(document.reviewed_at)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <DocumentRequestActions
+                    documentId={document.id}
+                    status={document.status}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {application.internal_notes && (
         <section className="mt-6 rounded-xl border border-[#E9ECF2] bg-white p-6">

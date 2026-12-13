@@ -29,7 +29,7 @@ export async function requireAdmin() {
 
   // A normal company user must not access the admin dashboard.
   if (!admin) {
-    redirect("/dashboard");
+    redirect("/company/dashboard");
   }
 
   return {

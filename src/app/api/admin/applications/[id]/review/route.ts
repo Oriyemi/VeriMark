@@ -3,11 +3,38 @@ import { randomBytes, randomUUID, createHash } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getSuperAdminForApi } from "@/lib/admin";
 import { db } from "@/lib/db";
-import { sendCompanyInvitationEmail } from "@/lib/email";
+import {
+  sendCompanyInvitationEmail,
+  sendCompanyRejectionEmail,
+  sendCompanyDocumentsRequestEmail,
+} from "@/lib/email";
 
 export const instant = false;
 
 type ReviewAction = "approve" | "request_more_info" | "reject";
+
+type RequestedDocument = {
+  name: string;
+  reason: string;
+  instructions?: string;
+};
+
+function isRequestedDocument(value: unknown): value is RequestedDocument {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
+
+  const document = value as Record<string, unknown>;
+
+  return (
+    typeof document.name === "string" &&
+    document.name.trim().length > 0 &&
+    typeof document.reason === "string" &&
+    document.reason.trim().length > 0 &&
+    (document.instructions === undefined ||
+      typeof document.instructions === "string")
+  );
+}
 
 export async function POST(
   request: NextRequest,
@@ -21,8 +48,11 @@ export async function POST(
     console.error("Admin API authentication error:", error);
 
     return NextResponse.json(
-      { message: "Unable to verify administrator access." },
-      { status: 500 }
+      {
+        message:
+          "Administrator authentication is temporarily unavailable. Please try again.",
+      },
+      { status: 503 }
     );
   }
 
@@ -53,9 +83,10 @@ export async function POST(
     );
   }
 
-  const { action, note } = body as {
+  const { action, note, documents } = body as {
     action?: unknown;
     note?: unknown;
+    documents?: unknown;
   };
 
   const allowedActions: ReviewAction[] = [
@@ -82,7 +113,45 @@ export async function POST(
   }
 
   const reviewAction = action as ReviewAction;
-  const client = await db.connect();
+
+  if (reviewAction === "request_more_info") {
+    if (
+      !Array.isArray(documents) ||
+      documents.length === 0 ||
+      documents.length > 20
+    ) {
+      return NextResponse.json(
+        { message: "Select at least one document to request." },
+        { status: 400 }
+      );
+    }
+
+    if (!documents.every(isRequestedDocument)) {
+      return NextResponse.json(
+        {
+          message:
+            "Each requested document must have a name and reason.",
+        },
+        { status: 400 }
+      );
+    }
+  }
+
+  let client;
+
+  try {
+    client = await db.connect();
+  } catch (error) {
+    console.error(
+      "Database connection error during application review:",
+      error
+    );
+
+    return NextResponse.json(
+      { message: "Unable to connect to the database. Please try again." },
+      { status: 503 }
+    );
+  }
 
   let transactionStarted = false;
 
@@ -121,11 +190,15 @@ export async function POST(
     }
 
     const adminId = admin.user.id;
-    const reviewNote = note?.trim() || null;
+
+    const reviewNote =
+      typeof note === "string" ? note.trim() || null : null;
 
     let companyId: string | null = null;
     let invitationEmailSent = false;
+    let notificationEmailSent = false;
 
+    // APPROVE APPLICATION
     if (reviewAction === "approve") {
       companyId = randomUUID();
 
@@ -190,7 +263,6 @@ export async function POST(
         ]
       );
 
-      // Build the invitation link.
       const baseUrl = process.env.BETTER_AUTH_URL;
 
       if (!baseUrl) {
@@ -204,8 +276,6 @@ export async function POST(
 
       invitationUrl.searchParams.set("token", invitationToken);
 
-      // Send the invitation before committing the transaction.
-      // If sending fails, the transaction is rolled back.
       await sendCompanyInvitationEmail(
         application.contact_email,
         {
@@ -218,6 +288,31 @@ export async function POST(
       invitationEmailSent = true;
     }
 
+    // REQUEST ADDITIONAL DOCUMENTS
+    if (reviewAction === "request_more_info") {
+      for (const document of documents as RequestedDocument[]) {
+        await client.query(
+          `INSERT INTO document_requests (
+            id,
+            application_id,
+            document_name,
+            reason,
+            instructions,
+            requested_by
+          )
+          VALUES ($1, $2, $3, $4, $5, $6)`,
+          [
+            randomUUID(),
+            application.id,
+            document.name.trim(),
+            document.reason.trim(),
+            document.instructions?.trim() || null,
+            adminId,
+          ]
+        );
+      }
+    }
+
     const newStatus =
       reviewAction === "approve"
         ? "approved"
@@ -225,6 +320,7 @@ export async function POST(
           ? "rejected"
           : "more_info";
 
+    // UPDATE APPLICATION STATUS
     await client.query(
       `UPDATE company_applications
        SET
@@ -241,6 +337,7 @@ export async function POST(
       [newStatus, adminId, reviewNote, id]
     );
 
+    // SAVE AUDIT LOG
     await client.query(
       `INSERT INTO audit_logs (
         id,
@@ -263,6 +360,8 @@ export async function POST(
           previous_status: application.status,
           new_status: newStatus,
           note: reviewNote,
+          requested_documents:
+            reviewAction === "request_more_info" ? documents : [],
         }),
       ]
     );
@@ -270,11 +369,58 @@ export async function POST(
     await client.query("COMMIT");
     transactionStarted = false;
 
+    // SEND REJECTION EMAIL
+    // SEND ADDITIONAL DOCUMENTS REQUEST EMAIL
+    try {
+      if (reviewAction === "reject") {
+        await sendCompanyRejectionEmail(
+          application.contact_email,
+          {
+            contactName: application.contact_name,
+            companyName: application.registered_name,
+          }
+        );
+
+        notificationEmailSent = true;
+      }
+
+      if (reviewAction === "request_more_info") {
+        await sendCompanyDocumentsRequestEmail(
+          application.contact_email,
+          {
+            contactName: application.contact_name,
+            companyName: application.registered_name,
+            applicationReference: application.id,
+            documents: (documents as RequestedDocument[]).map(
+              (document) => ({
+                name: document.name.trim(),
+                reason: document.reason.trim(),
+                instructions:
+                  document.instructions?.trim() || undefined,
+              })
+            ),
+          }
+        );
+
+        notificationEmailSent = true;
+      }
+    } catch (emailError) {
+      console.error(
+        "Application notification email error:",
+        emailError
+      );
+    }
+
     return NextResponse.json({
       message: "Application review completed successfully.",
       status: newStatus,
       companyId,
       invitationEmailSent,
+      notificationEmailSent,
+      requestedDocuments:
+        reviewAction === "request_more_info"
+          ? (documents as RequestedDocument[]).length
+          : 0,
     });
   } catch (error) {
     if (transactionStarted) {
