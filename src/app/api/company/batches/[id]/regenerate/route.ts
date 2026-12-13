@@ -1,4 +1,3 @@
-
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
@@ -92,12 +91,16 @@ export async function POST(
       transactionStarted = false;
 
       return NextResponse.json(
-        { error: "No active products are available for regeneration." },
+        {
+          error:
+            "No active products are available for regeneration.",
+        },
         { status: 400 },
       );
     }
 
     const regeneratedProducts: Array<{
+      id: string;
       serialNumber: string;
       qrToken: string;
       pin: string;
@@ -123,6 +126,7 @@ export async function POST(
       );
 
       regeneratedProducts.push({
+        id: product.id,
         serialNumber: product.serial_number,
         qrToken,
         pin,
@@ -177,7 +181,10 @@ export async function POST(
       await client.query("ROLLBACK");
     }
 
-    console.error("[company] Credential regeneration failed:", error);
+    console.error(
+      "[company] Credential regeneration failed:",
+      error,
+    );
 
     return NextResponse.json(
       { error: "Unable to regenerate product credentials." },

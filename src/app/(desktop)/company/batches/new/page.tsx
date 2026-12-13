@@ -1,8 +1,9 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import QRCode from "qrcode";
 
 type GeneratedProduct = {
   id: string;
@@ -29,14 +30,12 @@ export default function NewBatchPage() {
   });
 
   const [products, setProducts] = useState<GeneratedProduct[]>([]);
+  const [qrImages, setQrImages] = useState<Record<string, string>>({});
   const [batch, setBatch] = useState<CreatedBatch | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  function updateField(
-    field: keyof typeof form,
-    value: string,
-  ) {
+  function updateField(field: keyof typeof form, value: string) {
     setForm((previous) => ({
       ...previous,
       [field]: value,
@@ -48,6 +47,7 @@ export default function NewBatchPage() {
 
     setError("");
     setProducts([]);
+    setQrImages({});
     setBatch(null);
     setLoading(true);
 
@@ -69,8 +69,31 @@ export default function NewBatchPage() {
         throw new Error(data.error || "Unable to create batch.");
       }
 
+      const generatedProducts: GeneratedProduct[] = data.products;
+
       setBatch(data.batch);
-      setProducts(data.products);
+      setProducts(generatedProducts);
+
+      try {
+        const imageEntries = await Promise.all(
+          generatedProducts.map(async (product) => {
+            const image = await QRCode.toDataURL(product.qrToken, {
+              errorCorrectionLevel: "H",
+              margin: 2,
+              width: 240,
+            });
+
+            return [product.id, image] as const;
+          }),
+        );
+
+        setQrImages(Object.fromEntries(imageEntries));
+      } catch (qrError) {
+        console.error("QR code generation failed:", qrError);
+        setError(
+          "The batch was created, but some QR images could not be generated. Your credentials are still available below.",
+        );
+      }
     } catch (err) {
       setError(
         err instanceof Error
@@ -307,9 +330,16 @@ export default function NewBatchPage() {
               <p className="mt-2 text-sm text-amber-800">
                 QR tokens and concealed PINs are shown only in this
                 creation response. They cannot currently be retrieved
-                from the database later.
+                from the database later. Keep the downloaded credentials
+                secure.
               </p>
             </div>
+
+            {error && (
+              <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
+                {error}
+              </p>
+            )}
 
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div>
@@ -330,32 +360,67 @@ export default function NewBatchPage() {
               </button>
             </div>
 
-            <div className="overflow-x-auto rounded-2xl border border-[#E2E8F0] bg-white">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-[#F8FAFC] text-[#64748B]">
-                  <tr>
-                    <th className="px-5 py-4">Serial number</th>
-                    <th className="px-5 py-4">QR token</th>
-                    <th className="px-5 py-4">Concealed PIN</th>
-                  </tr>
-                </thead>
+            <div className="grid gap-5 sm:grid-cols-2">
+              {products.map((product) => (
+                <article
+                  key={product.id}
+                  className="rounded-2xl border border-[#E2E8F0] bg-white p-5"
+                >
+                  <div className="flex flex-col items-center gap-3 border-b border-[#E2E8F0] pb-5">
+                    <p className="text-sm font-semibold text-[#0F172A]">
+                      Product verification QR
+                    </p>
 
-                <tbody className="divide-y divide-[#E2E8F0]">
-                  {products.map((product) => (
-                    <tr key={product.id}>
-                      <td className="whitespace-nowrap px-5 py-4 font-medium text-[#0F172A]">
+                    {qrImages[product.id] ? (
+                      <Image
+                        src={qrImages[product.id]}
+                        alt={`Verification QR code for ${product.serialNumber}`}
+                        width={200}
+                        height={200}
+                        unoptimized
+                        className="h-48 w-48"
+                      />
+                    ) : (
+                      <div className="flex h-48 w-48 items-center justify-center rounded-lg bg-[#F8FAFC] text-sm text-[#64748B]">
+                        Generating QR code...
+                      </div>
+                    )}
+
+                    <p className="text-xs text-[#64748B]">
+                      Scan this code to verify the product.
+                    </p>
+                  </div>
+
+                  <div className="space-y-3 pt-4 text-sm">
+                    <div>
+                      <p className="text-xs text-[#64748B]">
+                        Serial number
+                      </p>
+                      <p className="mt-1 break-all font-semibold text-[#0F172A]">
                         {product.serialNumber}
-                      </td>
-                      <td className="max-w-64 break-all px-5 py-4 font-mono text-xs text-[#475569]">
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-[#64748B]">
+                        QR token
+                      </p>
+                      <p className="mt-1 break-all font-mono text-xs text-[#475569]">
                         {product.qrToken}
-                      </td>
-                      <td className="px-5 py-4 font-mono font-semibold tracking-widest text-[#0F172A]">
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-[#64748B]">
+                        Concealed PIN
+                      </p>
+                      <p className="mt-1 font-mono font-semibold tracking-widest text-[#0F172A]">
                         {product.pin}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              ))}
             </div>
 
             <button
@@ -363,6 +428,8 @@ export default function NewBatchPage() {
               onClick={() => {
                 setBatch(null);
                 setProducts([]);
+                setQrImages({});
+                setError("");
                 setForm({
                   productName: "",
                   productCategory: "",

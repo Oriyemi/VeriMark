@@ -1,4 +1,3 @@
-
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
@@ -26,7 +25,20 @@ export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
 
   try {
-    body = await request.json();
+    const parsedBody: unknown = await request.json();
+
+    if (
+      !parsedBody ||
+      typeof parsedBody !== "object" ||
+      Array.isArray(parsedBody)
+    ) {
+      return NextResponse.json(
+        { error: "Invalid request body." },
+        { status: 400 },
+      );
+    }
+
+    body = parsedBody as Record<string, unknown>;
   } catch {
     return NextResponse.json(
       { error: "Invalid request body." },
@@ -35,34 +47,52 @@ export async function POST(request: NextRequest) {
   }
 
   const productName =
-    typeof body.productName === "string" ? body.productName.trim() : "";
+    typeof body.productName === "string"
+      ? body.productName.trim()
+      : "";
+
   const productCategory =
     typeof body.productCategory === "string"
       ? body.productCategory.trim()
       : "";
+
   const batchNumber =
-    typeof body.batchNumber === "string" ? body.batchNumber.trim() : "";
+    typeof body.batchNumber === "string"
+      ? body.batchNumber.trim()
+      : "";
+
   const quantity =
-    typeof body.quantity === "string" || typeof body.quantity === "number"
+    typeof body.quantity === "string" ||
+    typeof body.quantity === "number"
       ? Number(body.quantity)
       : NaN;
+
   const quantityUnit =
-    typeof body.quantityUnit === "string" ? body.quantityUnit.trim() : "";
+    typeof body.quantityUnit === "string"
+      ? body.quantityUnit.trim()
+      : "";
 
   const manufactureDate =
-    typeof body.manufactureDate === "string" && body.manufactureDate
+    typeof body.manufactureDate === "string" &&
+    body.manufactureDate
       ? body.manufactureDate
       : null;
+
   const expiryDate =
-    typeof body.expiryDate === "string" && body.expiryDate
+    typeof body.expiryDate === "string" &&
+    body.expiryDate
       ? body.expiryDate
       : null;
 
   if (
     !productName ||
+    productName.length > 150 ||
     !productCategory ||
+    productCategory.length > 100 ||
     !batchNumber ||
+    batchNumber.length > 100 ||
     !quantityUnit ||
+    quantityUnit.length > 30 ||
     !Number.isSafeInteger(quantity) ||
     quantity < 1 ||
     quantity > 10000
@@ -93,7 +123,9 @@ export async function POST(request: NextRequest) {
   if (
     !isValidDate(manufactureDate) ||
     !isValidDate(expiryDate) ||
-    (manufactureDate && expiryDate && expiryDate < manufactureDate)
+    (manufactureDate &&
+      expiryDate &&
+      expiryDate < manufactureDate)
   ) {
     return NextResponse.json(
       { error: "Provide valid manufacture and expiry dates." },
@@ -108,8 +140,7 @@ export async function POST(request: NextRequest) {
 
     const membershipResult = await client.query(
       `SELECT
-         cm.company_id,
-         cm.role
+         cm.company_id
        FROM company_members cm
        INNER JOIN companies c
          ON c.id = cm.company_id
@@ -177,7 +208,9 @@ export async function POST(request: NextRequest) {
       const qrToken = generateQrToken();
       const pin = generateProductPin();
 
-      const serialNumber = `VM-${randomUUID().replace(/-/g, "").toUpperCase()}`;
+      const serialNumber = `VM-${randomUUID()
+        .replace(/-/g, "")
+        .toUpperCase()}`;
 
       await client.query(
         `INSERT INTO product_units (
@@ -254,7 +287,10 @@ export async function POST(request: NextRequest) {
       error.code === "23505"
     ) {
       return NextResponse.json(
-        { error: "This batch number already exists for your company." },
+        {
+          error:
+            "This batch number already exists for your company.",
+        },
         { status: 409 },
       );
     }

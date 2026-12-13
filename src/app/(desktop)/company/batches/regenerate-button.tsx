@@ -1,9 +1,11 @@
-
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
+import QRCode from "qrcode";
 
 type ProductCredential = {
+  id: string;
   serialNumber: string;
   qrToken: string;
   pin: string;
@@ -17,10 +19,11 @@ export default function RegenerateButton({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [products, setProducts] = useState<ProductCredential[]>([]);
+  const [qrImages, setQrImages] = useState<Record<string, string>>({});
 
   async function regenerate() {
     const confirmed = window.confirm(
-      "Regenerate credentials for every active product in this batch? Existing QR codes and PINs will stop working."
+      "Regenerate credentials for every active product in this batch? Existing QR codes and PINs will stop working.",
     );
 
     if (!confirmed) return;
@@ -28,25 +31,51 @@ export default function RegenerateButton({
     setLoading(true);
     setError("");
     setProducts([]);
+    setQrImages({});
 
     try {
       const response = await fetch(
         `/api/company/batches/${batchId}/regenerate`,
-        { method: "POST" }
+        { method: "POST" },
       );
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Unable to regenerate credentials.");
+        throw new Error(
+          data.error || "Unable to regenerate credentials.",
+        );
       }
 
-      setProducts(data.products);
+      const regeneratedProducts: ProductCredential[] = data.products;
+
+      setProducts(regeneratedProducts);
+
+      try {
+        const imageEntries = await Promise.all(
+          regeneratedProducts.map(async (product) => {
+            const image = await QRCode.toDataURL(product.qrToken, {
+              errorCorrectionLevel: "H",
+              margin: 2,
+              width: 240,
+            });
+
+            return [product.id, image] as const;
+          }),
+        );
+
+        setQrImages(Object.fromEntries(imageEntries));
+      } catch (qrError) {
+        console.error("QR code generation failed:", qrError);
+        setError(
+          "Credentials were regenerated, but QR images could not be generated. The QR tokens are still available below.",
+        );
+      }
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to regenerate credentials."
+          : "Unable to regenerate credentials.",
       );
     } finally {
       setLoading(false);
@@ -58,14 +87,17 @@ export default function RegenerateButton({
       "Serial Number,QR Token,PIN",
       ...products.map(
         (product) =>
-          `${product.serialNumber},${product.qrToken},${product.pin}`
+          `${product.serialNumber},${product.qrToken},${product.pin}`,
       ),
     ].join("\n");
 
     try {
       await navigator.clipboard.writeText(content);
+      setError("");
     } catch {
-      setError("Unable to copy credentials. Please copy them manually.");
+      setError(
+        "Unable to copy credentials. Please copy them manually.",
+      );
     }
   }
 
@@ -81,7 +113,7 @@ export default function RegenerateButton({
       </button>
 
       {error && (
-        <p className="text-xs text-red-600">{error}</p>
+        <p className="max-w-72 text-xs text-red-600">{error}</p>
       )}
 
       {products.length > 0 && (
@@ -92,6 +124,7 @@ export default function RegenerateButton({
 
           <p className="text-xs text-amber-700">
             Save these credentials now. They will not be available again.
+            Previous QR codes and PINs are no longer valid.
           </p>
 
           <button
@@ -102,19 +135,42 @@ export default function RegenerateButton({
             Copy all credentials
           </button>
 
-          <div className="max-h-48 space-y-2 overflow-y-auto">
+          <div className="max-h-[32rem] space-y-3 overflow-y-auto">
             {products.map((product) => (
               <div
-                key={product.serialNumber}
-                className="rounded-md bg-[#F8FAFC] p-2 text-xs"
+                key={product.id}
+                className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs"
               >
-                <p className="font-semibold text-[#0F172A]">
+                <div className="flex flex-col items-center gap-2 border-b border-[#E2E8F0] pb-3">
+                  <p className="font-semibold text-[#0F172A]">
+                    Product verification QR
+                  </p>
+
+                  {qrImages[product.id] ? (
+                    <Image
+                      src={qrImages[product.id]}
+                      alt={`Verification QR code for ${product.serialNumber}`}
+                      width={160}
+                      height={160}
+                      unoptimized
+                      className="h-40 w-40"
+                    />
+                  ) : (
+                    <div className="flex h-40 w-40 items-center justify-center rounded-lg bg-white text-[#64748B]">
+                      Generating QR code...
+                    </div>
+                  )}
+                </div>
+
+                <p className="mt-3 font-semibold text-[#0F172A]">
                   {product.serialNumber}
                 </p>
-                <p className="mt-1 break-all text-[#64748B]">
-                  QR: {product.qrToken}
+
+                <p className="mt-2 break-all text-[#64748B]">
+                  QR token: {product.qrToken}
                 </p>
-                <p className="text-[#64748B]">
+
+                <p className="mt-1 font-semibold text-[#64748B]">
                   PIN: {product.pin}
                 </p>
               </div>

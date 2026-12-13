@@ -1,8 +1,9 @@
+
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Check, ScanLine, X } from "lucide-react";
+import { Check, ScanLine, X, AlertTriangle } from "lucide-react";
 import BottomNav from "@/components/bottom-nav";
 import { formatDate, verifyCode } from "@/lib/products";
 
@@ -23,6 +24,7 @@ export default function ResultPage({ searchParams }: Props) {
 
 async function ResultContent({ searchParams }: Props) {
   const { code } = await searchParams;
+
   if (!code) redirect("/scan");
 
   const result = await verifyCode(code);
@@ -32,14 +34,16 @@ async function ResultContent({ searchParams }: Props) {
 
   return (
     <>
-      {/* Verdict band: the first thing seen, readable at arm's length */}
       <section
         className={`px-5 pb-8 pt-[max(1rem,env(safe-area-inset-top))] text-white ${
           verified ? "bg-[#0F5132]" : "bg-[#9F1D1D]"
         }`}
       >
         <header className="flex items-center justify-between">
-          <p className="text-sm font-medium text-white/80">Scan result</p>
+          <p className="text-sm font-medium text-white/80">
+            Scan result
+          </p>
+
           <Link
             href="/scan"
             aria-label="Close result"
@@ -54,10 +58,13 @@ async function ResultContent({ searchParams }: Props) {
             <h1 className="text-4xl font-bold leading-[1.05] tracking-tight">
               {verified ? "Genuine product" : "Could not verify"}
             </h1>
+
             <p className="mt-3 max-w-[16rem] text-sm leading-relaxed text-white/85">
               {verified
-                ? "This serial number matches the manufacturer's record."
-                : "No manufacturer record matches this code."}
+                ? "This product matches an active manufacturer's record."
+                : record
+                  ? "This product exists in our records but is not currently valid for verification."
+                  : "No manufacturer record matches this QR code."}
             </p>
           </div>
 
@@ -68,13 +75,12 @@ async function ResultContent({ searchParams }: Props) {
             {verified ? (
               <Check size={40} strokeWidth={3} />
             ) : (
-              <X size={40} strokeWidth={3} />
+              <AlertTriangle size={40} strokeWidth={3} />
             )}
           </span>
         </div>
       </section>
 
-      {/* Product */}
       <section className="flex items-center gap-4 px-5 pt-6">
         <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-white ring-1 ring-black/5">
           {record?.image ? (
@@ -91,34 +97,36 @@ async function ResultContent({ searchParams }: Props) {
             </div>
           )}
         </div>
+
         <div className="min-w-0">
           <h2 className="text-xl font-semibold leading-tight text-[#14201A]">
-            {record?.name ?? "Unknown product"}
+            {record?.name ?? "Unknown manufacturer"}
           </h2>
+
           <p className="mt-1 text-sm text-neutral-500">
             {record?.product ?? "No product details on record"}
           </p>
         </div>
       </section>
 
-      {/* Details as a plain ledger, no cards */}
       <dl className="mx-5 mt-6 divide-y divide-[#DDE1DA] border-y border-[#DDE1DA] text-sm">
-        <Row label="Serial number" value={record?.serialNo ?? code} />
+        <Row label="Serial number" value={record?.serialNo ?? "Not found"} />
         <Row label="Manufactured" value={formatDate(record?.mfgDate)} />
         <Row label="Expires" value={formatDate(record?.expDate)} />
         <Row label="Scanned on" value={scannedOn} />
       </dl>
 
-      {/* Guidance only when it matters */}
       {!verified && (
         <section className="mx-5 mt-6 border-l-4 border-[#9F1D1D] bg-white py-4 pl-4 pr-4">
           <h3 className="text-sm font-semibold text-[#14201A]">
             Before you buy or use it
           </h3>
+
           <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-neutral-600">
-            <li>Check that the code on the pack was read correctly, then scan again.</li>
+            <li>Check that the QR code was scanned correctly.</li>
             <li>Ask the seller where they sourced the product.</li>
-            <li>If the pack looks tampered with, do not consume it.</li>
+            <li>Contact the manufacturer if the product details are recognised.</li>
+            <li>If the packaging looks tampered with, do not use the product.</li>
           </ul>
         </section>
       )}
@@ -151,8 +159,13 @@ function Row({ label, value }: { label: string; value: string }) {
 
 function ResultSkeleton() {
   return (
-    <div className="animate-pulse" aria-busy="true" aria-label="Verifying product">
+    <div
+      className="animate-pulse"
+      aria-busy="true"
+      aria-label="Verifying product"
+    >
       <div className="h-56 bg-neutral-300" />
+
       <div className="mx-5 mt-6 flex items-center gap-4">
         <div className="h-20 w-20 rounded-2xl bg-neutral-200" />
         <div className="flex-1 space-y-2">
@@ -160,6 +173,7 @@ function ResultSkeleton() {
           <div className="h-4 w-1/2 rounded bg-neutral-200" />
         </div>
       </div>
+
       <div className="mx-5 mt-6 h-40 rounded bg-neutral-200" />
     </div>
   );

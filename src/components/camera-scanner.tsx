@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -9,6 +10,7 @@ export default function CameraScanner() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<{ stop: () => void } | null>(null);
   const lockedRef = useRef(false);
+
   const [code, setCode] = useState<string | null>(null);
   const [torchOn, setTorchOn] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,17 +25,25 @@ export default function CameraScanner() {
         videoRef.current!,
         (result) => {
           if (!result || lockedRef.current) return;
+
           lockedRef.current = true;
           navigator.vibrate?.(100);
-          videoRef.current?.pause(); // freeze the frame like the Figma
-          setCode(result.getText());
+          videoRef.current?.pause();
+          setCode(result.getText().trim());
         }
       )
       .then((controls) => {
-        if (cancelled) controls.stop();
-        else controlsRef.current = controls;
+        if (cancelled) {
+          controls.stop();
+        } else {
+          controlsRef.current = controls;
+        }
       })
-      .catch(() => setError("Camera access denied or unavailable."));
+      .catch(() => {
+        if (!cancelled) {
+          setError("Camera access denied or unavailable.");
+        }
+      });
 
     return () => {
       cancelled = true;
@@ -43,21 +53,32 @@ export default function CameraScanner() {
 
   const rescan = () => {
     setCode(null);
+    setError(null);
     lockedRef.current = false;
-    videoRef.current?.play();
+    videoRef.current?.play().catch(() => {
+      setError("Unable to restart camera. Please refresh.");
+    });
   };
 
   const toggleTorch = async () => {
     const stream = videoRef.current?.srcObject as MediaStream | null;
     const track = stream?.getVideoTracks()[0];
+
     try {
       await track?.applyConstraints({
         advanced: [{ torch: !torchOn } as MediaTrackConstraintSet],
       });
-      setTorchOn(!torchOn);
+
+      setTorchOn((current) => !current);
     } catch {
-      /* torch not supported on this device */
+      setError("Flash is not supported on this device.");
     }
+  };
+
+  const proceedToVerify = () => {
+    if (!code) return;
+
+    router.push(`/result?code=${encodeURIComponent(code)}`);
   };
 
   return (
@@ -69,7 +90,6 @@ export default function CameraScanner() {
         muted
       />
 
-      {/* dimmed surroundings with the scanner frame cut out */}
       <div
         className={`pointer-events-none absolute left-1/2 top-[57%] aspect-[1/0.96] w-[90%]
           -translate-x-1/2 -translate-y-1/2 rounded-[28px] border-2
@@ -77,18 +97,15 @@ export default function CameraScanner() {
             code ? "border-green-400" : "border-white/90"
           }`}
       >
-        {/* moving scan line (hidden once a code is found) */}
         {!code && (
           <div className="animate-scan-line absolute inset-x-4 h-0.5 rounded-full bg-[#2B5CFF] shadow-[0_0_8px_#2B5CFF]" />
         )}
       </div>
 
-      {/* hint text above the frame */}
       <p className="pointer-events-none absolute inset-x-0 top-[31%] text-center text-xs text-white">
         Let barcode be in the scanner frame
       </p>
 
-      {/* top bar */}
       <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
         <button
           onClick={() => router.back()}
@@ -99,6 +116,7 @@ export default function CameraScanner() {
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
+
         <button
           onClick={toggleTorch}
           aria-label="Toggle flash"
@@ -118,21 +136,24 @@ export default function CameraScanner() {
         </p>
       )}
 
-      {/* confirm sheet */}
       <div
         className={`absolute inset-x-0 bottom-0 rounded-t-3xl bg-white px-6 pb-6 pt-6 text-center
           transition-transform duration-300 ease-out ${
             code ? "translate-y-0" : "translate-y-full"
           }`}
       >
-        <p className="text-sm font-semibold">Proceed to verify product?</p>
+        <p className="text-sm font-semibold">
+          Proceed to verify product?
+        </p>
+
         <div className="mt-3 flex justify-center gap-3">
           <button
-            onClick={() => router.push(`/verify?code=${encodeURIComponent(code!)}`)}
+            onClick={proceedToVerify}
             className="rounded-full bg-[#2B5CFF] px-7 py-1.5 text-xs font-medium text-white active:scale-95"
           >
             Yes
           </button>
+
           <button
             onClick={rescan}
             className="rounded-full bg-neutral-200 px-5 py-1.5 text-xs font-medium text-neutral-800 active:scale-95"
@@ -140,6 +161,7 @@ export default function CameraScanner() {
             No, rescan
           </button>
         </div>
+
         <div className="mx-auto mt-5 h-1 w-32 rounded-full bg-black" aria-hidden="true" />
       </div>
     </div>
