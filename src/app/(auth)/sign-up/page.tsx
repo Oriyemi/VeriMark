@@ -1,14 +1,38 @@
+
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
-import { CircleCheck, Eye, EyeOff, LoaderCircle } from "lucide-react";
+import {
+  CircleCheck,
+  Eye,
+  EyeOff,
+  LoaderCircle,
+  Mail,
+  ShieldCheck,
+} from "lucide-react";
 import AuthLayout from "@/components/auth/auth-layout";
 import { GoogleButton } from "@/components/google-button";
 import { authClient } from "@/lib/auth-client";
 
 const inputClass =
-  "w-full rounded-md border border-[#E1E5EC] px-3 py-3 text-sm text-[#172033] outline-none transition placeholder:text-[#9AA3B2] focus:border-[#315CF5]";
+  "w-full rounded-xl border border-[#E9D7C2] bg-white px-4 py-3.5 text-sm text-[#40233D] outline-none transition placeholder:text-[#B6A5AD] focus:border-[#FF5146] focus:ring-2 focus:ring-[#FF5146]/10";
+
+function getCallbackURL() {
+  const params = new URLSearchParams(window.location.search);
+  const callbackURL = params.get("callbackURL");
+
+  if (
+    callbackURL &&
+    callbackURL.startsWith("/") &&
+    !callbackURL.startsWith("//") &&
+    !callbackURL.includes("\\")
+  ) {
+    return callbackURL;
+  }
+
+  return "/";
+}
 
 export default function SignUpPage() {
   const [email, setEmail] = useState("");
@@ -31,12 +55,13 @@ export default function SignUpPage() {
 
     setLoading(true);
 
-    // "/" lets the proxy decide where the user lands after confirming.
+    const callbackURL = getCallbackURL();
+
     const { error } = await authClient.signUp.email({
       name: email.split("@")[0],
       email,
       password,
-      callbackURL: "/",
+      callbackURL,
     });
 
     setLoading(false);
@@ -53,18 +78,21 @@ export default function SignUpPage() {
           error.message || "Could not create your account. Please try again.",
         );
       }
+
       return;
     }
 
-    // Email verification is required, so there is no session yet.
-    // Show the "check your email" screen instead of redirecting.
     setSubmitted(true);
   }
 
   async function handleResend() {
+    setError(null);
+
+    const callbackURL = getCallbackURL();
+
     const { error } = await authClient.sendVerificationEmail({
       email,
-      callbackURL: "/",
+      callbackURL,
     });
 
     if (error) {
@@ -74,8 +102,18 @@ export default function SignUpPage() {
       return;
     }
 
-    setError(null);
     setResent(true);
+  }
+
+  function goToSignIn(e: React.MouseEvent<HTMLAnchorElement>) {
+    const callbackURL = getCallbackURL();
+
+    if (callbackURL !== "/") {
+      e.preventDefault();
+
+      window.location.href =
+        `/sign-in?callbackURL=${encodeURIComponent(callbackURL)}`;
+    }
   }
 
   return (
@@ -83,23 +121,55 @@ export default function SignUpPage() {
       footer={
         <>
           Already have an account?{" "}
-          <Link href="/sign-in" className="font-semibold text-[#315CF5]">
+          <Link
+            href="/sign-in"
+            onClick={goToSignIn}
+            className="font-bold text-[#FF5146] transition hover:text-[#40233D]"
+          >
             Sign in
           </Link>
         </>
       }
     >
       {submitted ? (
-        <div className="space-y-4">
-          <h1 className="text-xl font-bold text-[#172033]">Check your email</h1>
-          <p className="text-sm text-[#7B8494]">
-            We sent a verification link to{" "}
-            <span className="font-semibold text-[#172033]">{email}</span>. Click
-            it to activate your account.
-          </p>
+        <div className="space-y-6">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#40233D] text-[#FBE9CF]">
+            <Mail size={26} />
+          </div>
+
+          <div>
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF5146]">
+              One more step
+            </p>
+
+            <h1 className="text-2xl font-bold tracking-tight text-[#40233D]">
+              Check your email.
+            </h1>
+
+            <p className="mt-3 text-sm leading-6 text-[#806D7A]">
+              We've sent a verification link to{" "}
+              <span className="break-all font-bold text-[#40233D]">
+                {email}
+              </span>
+              . Open the email and follow the link to activate your account.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#E9D7C2] bg-[#FBE9CF]/60 p-4">
+            <div className="flex items-start gap-3">
+              <ShieldCheck
+                size={19}
+                className="mt-0.5 shrink-0 text-[#40233D]"
+              />
+              <p className="text-xs leading-5 text-[#806D7A]">
+                Email verification helps protect your VeriMark account and
+                ensures that you can securely access your dashboard.
+              </p>
+            </div>
+          </div>
 
           {error && (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="rounded-lg bg-[#FF5146]/10 p-3 text-sm text-[#C43D35]">
               {error}
             </p>
           )}
@@ -108,37 +178,54 @@ export default function SignUpPage() {
             type="button"
             onClick={handleResend}
             disabled={resent}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#315CF5] underline disabled:no-underline disabled:opacity-60"
+            className="inline-flex items-center gap-2 text-sm font-bold text-[#40233D] transition hover:text-[#FF5146] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {resent && <CircleCheck size={16} aria-hidden="true" />}
+            {resent && <CircleCheck size={17} aria-hidden="true" />}
             {resent ? "Verification email sent" : "Resend verification email"}
           </button>
+
+          <div className="border-t border-[#E9D7C2] pt-5">
+            <p className="text-xs leading-5 text-[#806D7A]">
+              Didn't receive the email? Check your spam folder or try
+              resending the verification link.
+            </p>
+          </div>
         </div>
       ) : (
         <>
-          <h1 className="text-xl font-bold text-[#172033]">Create an account</h1>
-          <p className="mt-1 text-sm text-[#7B8494]">
-            Start verifying products with VeriMark.
-          </p>
+          <div className="mb-7">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF5146]">
+              Welcome to VeriMark
+            </p>
 
-          <div className="mt-6">
+            <h1 className="text-2xl font-bold tracking-tight text-[#40233D]">
+              Create your account.
+            </h1>
+
+            <p className="mt-2 text-sm leading-6 text-[#806D7A]">
+              Start verifying products and building trust with VeriMark.
+            </p>
+          </div>
+
+          <div className="space-y-5">
             <GoogleButton />
           </div>
 
-          <div className="my-5 flex items-center gap-3 text-xs text-[#7B8494]">
-            <span className="h-px flex-1 bg-[#E9ECF2]" />
-            or use email
-            <span className="h-px flex-1 bg-[#E9ECF2]" />
+          <div className="my-6 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#A18D98]">
+            <span className="h-px flex-1 bg-[#E9D7C2]" />
+            Or continue with email
+            <span className="h-px flex-1 bg-[#E9D7C2]" />
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label
                 htmlFor="email"
-                className="mb-1 block text-xs font-semibold text-[#172033]"
+                className="mb-2 block text-xs font-bold text-[#40233D]"
               >
-                Email
+                Email address
               </label>
+
               <input
                 id="email"
                 type="email"
@@ -154,10 +241,11 @@ export default function SignUpPage() {
             <div>
               <label
                 htmlFor="password"
-                className="mb-1 block text-xs font-semibold text-[#172033]"
+                className="mb-2 block text-xs font-bold text-[#40233D]"
               >
                 Password
               </label>
+
               <div className="relative">
                 <input
                   id="password"
@@ -168,25 +256,33 @@ export default function SignUpPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="At least 8 characters"
-                  className={`${inputClass} pr-11`}
+                  className={`${inputClass} pr-12`}
                 />
+
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute inset-y-0 right-0 flex items-center px-3 text-[#7B8494] transition hover:text-[#172033]"
+                  className="absolute inset-y-0 right-0 flex items-center px-4 text-[#A18D98] transition hover:text-[#40233D]"
                 >
                   {showPassword ? (
-                    <EyeOff className="h-5 w-5" />
+                    <EyeOff size={19} />
                   ) : (
-                    <Eye className="h-5 w-5" />
+                    <Eye size={19} />
                   )}
                 </button>
               </div>
+
+              <p className="mt-2 text-[11px] text-[#A18D98]">
+                Use at least 8 characters.
+              </p>
             </div>
 
             {error && (
-              <p role="alert" className="text-sm text-red-600">
+              <p
+                role="alert"
+                className="rounded-lg bg-[#FF5146]/10 p-3 text-sm text-[#C43D35]"
+              >
                 {error}
               </p>
             )}
@@ -194,22 +290,27 @@ export default function SignUpPage() {
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#315CF5] py-3 text-sm font-semibold text-white transition hover:bg-[#2748D6] disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF5146] py-3.5 text-sm font-bold text-white transition hover:bg-[#E9433B] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? (
                 <>
                   <LoaderCircle
-                    size={16}
+                    size={17}
                     className="animate-spin"
                     aria-hidden="true"
                   />
-                  Signing up...
+                  Creating account...
                 </>
               ) : (
-                "Sign up"
+                "Create account"
               )}
             </button>
           </form>
+
+          <p className="mt-6 text-center text-[11px] leading-5 text-[#A18D98]">
+            By creating an account, you agree to use VeriMark responsibly and
+            provide accurate account information.
+          </p>
         </>
       )}
     </AuthLayout>

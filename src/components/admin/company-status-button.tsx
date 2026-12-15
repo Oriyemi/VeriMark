@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -53,21 +54,23 @@ export default function CompanyStatusButton({
     }
   }
 
+  const isActive = status === "active";
+
   return (
     <button
       onClick={updateStatus}
       disabled={loading}
-      className={`rounded-lg px-3 py-2 text-xs font-semibold disabled:opacity-50 ${
-        status === "active"
-          ? "bg-red-50 text-red-700 hover:bg-red-100"
-          : "bg-green-50 text-green-700 hover:bg-green-100"
+      className={`inline-flex items-center justify-center rounded-full px-4 py-2 text-xs font-semibold transition-all duration-200 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 ${
+        isActive
+          ? "bg-[#FF5146] text-white hover:bg-[#e8443a]"
+          : "bg-[#40233D] text-[#FBE9CF] hover:bg-[#58334f]"
       }`}
     >
       {loading
         ? "Updating..."
-        : status === "active"
-          ? "Suspend"
-          : "Activate"}
+        : isActive
+          ? "Suspend company"
+          : "Activate company"}
     </button>
   );
 }

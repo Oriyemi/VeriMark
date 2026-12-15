@@ -1,8 +1,18 @@
 
-import { Heading, Text } from "@react-email/components";
+import {
+  Heading,
+  Text,
+  Section,
+  Hr,
+} from "@react-email/components";
 
 import { EmailLayout } from "../components/EmailLayout";
-import { emailTheme } from "../components/theme";
+import { EmailButton } from "../components/EmailButton";
+import {
+  emailTheme,
+  emailFont,
+  emailDisplayFont,
+} from "../components/theme";
 
 type NewLoginEmailProps = {
   date: string;
@@ -19,65 +29,240 @@ export default function NewLoginEmail({
 }: NewLoginEmailProps) {
   return (
     <EmailLayout preview="A new sign-in was detected on your VeriMark account.">
-      <Text style={{ color: emailTheme.muted, fontSize: "11px" }}>
-        ACCOUNT SECURITY
-      </Text>
-
-      <Heading style={{ color: emailTheme.text, fontSize: "23px" }}>
-        New login detected
-      </Heading>
-
-      <Text style={{ color: emailTheme.muted, fontSize: "14px", lineHeight: "23px" }}>
-        We detected a new sign-in to your VeriMark account.
-      </Text>
-
-      <div
+      <Text
         style={{
-          backgroundColor: emailTheme.background,
-          padding: "18px",
-          borderRadius: "8px",
-          margin: "20px 0",
+          color: emailTheme.accent,
+          fontFamily: emailFont,
+          fontSize: "10px",
+          fontWeight: "700",
+          letterSpacing: "2px",
+          textTransform: "uppercase",
+          margin: "0 0 16px",
         }}
       >
-        <Text style={{ color: emailTheme.muted, fontSize: "12px" }}>
+        Account security
+      </Text>
+
+      <Heading
+        style={{
+          color: emailTheme.primary,
+          fontFamily: emailDisplayFont,
+          fontSize: "30px",
+          lineHeight: "38px",
+          fontWeight: "bold",
+          letterSpacing: "-0.6px",
+          margin: "0 0 18px",
+        }}
+      >
+        A new sign-in was detected.
+      </Heading>
+
+      <Text
+        style={{
+          color: emailTheme.muted,
+          fontFamily: emailFont,
+          fontSize: "14px",
+          lineHeight: "24px",
+          margin: "0 0 23px",
+        }}
+      >
+        We detected a new sign-in to your VeriMark account.
+        Here are the details of the activity.
+      </Text>
+
+      {/* Login activity */}
+      <Section
+        style={{
+          backgroundColor: emailTheme.background,
+          border: `1px solid ${emailTheme.border}`,
+          borderRadius: "11px",
+          padding: "20px",
+          margin: "0 0 24px",
+        }}
+      >
+        <Text
+          style={{
+            color: emailTheme.primary,
+            fontFamily: emailFont,
+            fontSize: "10px",
+            fontWeight: "700",
+            letterSpacing: "1.4px",
+            textTransform: "uppercase",
+            margin: "0 0 18px",
+          }}
+        >
+          Sign-in activity
+        </Text>
+
+        <Text
+          style={{
+            color: emailTheme.muted,
+            fontFamily: emailFont,
+            fontSize: "10px",
+            fontWeight: "700",
+            letterSpacing: "0.8px",
+            textTransform: "uppercase",
+            margin: "0 0 5px",
+          }}
+        >
           Date and time
         </Text>
-        <Text style={{ color: emailTheme.text, fontSize: "14px" }}>
+
+        <Text
+          style={{
+            color: emailTheme.text,
+            fontFamily: emailFont,
+            fontSize: "13px",
+            lineHeight: "21px",
+            margin: "0 0 17px",
+          }}
+        >
           {date}
         </Text>
 
-        <Text style={{ color: emailTheme.muted, fontSize: "12px" }}>
+        <Hr
+          style={{
+            borderColor: emailTheme.border,
+            borderWidth: "1px 0 0",
+            margin: "0 0 17px",
+          }}
+        />
+
+        <Text
+          style={{
+            color: emailTheme.muted,
+            fontFamily: emailFont,
+            fontSize: "10px",
+            fontWeight: "700",
+            letterSpacing: "0.8px",
+            textTransform: "uppercase",
+            margin: "0 0 5px",
+          }}
+        >
           Device
         </Text>
-        <Text style={{ color: emailTheme.text, fontSize: "14px" }}>
+
+        <Text
+          style={{
+            color: emailTheme.text,
+            fontFamily: emailFont,
+            fontSize: "13px",
+            lineHeight: "21px",
+            margin: "0 0 17px",
+          }}
+        >
           {device}
         </Text>
 
-        <Text style={{ color: emailTheme.muted, fontSize: "12px" }}>
-          Location
-        </Text>
-        <Text style={{ color: emailTheme.text, fontSize: "14px" }}>
-          {location}
-        </Text>
-      </div>
-
-      <Text style={{ color: emailTheme.text, fontSize: "14px", lineHeight: "23px" }}>
-        If this was you, no action is needed. If you don't
-        recognize this activity, secure your account immediately.
-      </Text>
-
-      {securityUrl && (
-        <a
-          href={securityUrl}
+        <Hr
           style={{
-            color: emailTheme.primary,
-            fontSize: "14px",
-            fontWeight: "600",
+            borderColor: emailTheme.border,
+            borderWidth: "1px 0 0",
+            margin: "0 0 17px",
+          }}
+        />
+
+        <Text
+          style={{
+            color: emailTheme.muted,
+            fontFamily: emailFont,
+            fontSize: "10px",
+            fontWeight: "700",
+            letterSpacing: "0.8px",
+            textTransform: "uppercase",
+            margin: "0 0 5px",
           }}
         >
+          Location
+        </Text>
+
+        <Text
+          style={{
+            color: emailTheme.text,
+            fontFamily: emailFont,
+            fontSize: "13px",
+            lineHeight: "21px",
+            margin: 0,
+          }}
+        >
+          {location}
+        </Text>
+      </Section>
+
+      {/* Security guidance */}
+      <Section
+        style={{
+          backgroundColor: "#FFF0E8",
+          borderRadius: "10px",
+          padding: "17px 18px",
+          margin: "0 0 24px",
+        }}
+      >
+        <Text
+          style={{
+            color: emailTheme.primary,
+            fontFamily: emailFont,
+            fontSize: "12px",
+            fontWeight: "700",
+            margin: "0 0 7px",
+          }}
+        >
+          Was this you?
+        </Text>
+
+        <Text
+          style={{
+            color: emailTheme.muted,
+            fontFamily: emailFont,
+            fontSize: "12px",
+            lineHeight: "21px",
+            margin: 0,
+          }}
+        >
+          If you recognize this activity, no action is needed.
+          If you don't recognize it, secure your account
+          immediately.
+        </Text>
+      </Section>
+
+      {securityUrl && (
+        <EmailButton href={securityUrl}>
           Review account security
-        </a>
+        </EmailButton>
       )}
+
+      <Hr
+        style={{
+          borderColor: emailTheme.border,
+          borderWidth: "1px 0 0",
+          margin: "25px 0 18px",
+        }}
+      />
+
+      <Text
+        style={{
+          color: emailTheme.muted,
+          fontFamily: emailFont,
+          fontSize: "12px",
+          lineHeight: "20px",
+          margin: "0 0 10px",
+        }}
+      >
+        This notification helps you stay informed about
+        activity on your VeriMark account.
+      </Text>
+
+      <Text
+        style={{
+          color: emailTheme.primary,
+          fontFamily: emailFont,
+          fontSize: "12px",
+          fontWeight: "700",
+          margin: 0,
+        }}
+      >
+        VeriMark Administration
+      </Text>
     </EmailLayout>
   );
 }

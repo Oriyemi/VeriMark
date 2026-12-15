@@ -50,22 +50,19 @@ const SplashScreen = ({ finishLoading }: SplashScreenProps) => {
   }, []);
 
   return (
-   <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-[#2B5CFF] text-white">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-plum text-cream">
       <div className="flex flex-col items-center gap-3 px-6 text-center">
         <div ref={iconRef} className="opacity-0">
           <LogoMark size={64} />
         </div>
-        <h1
-          ref={nameRef}
-          className="text-2xl font-semibold tracking-tight opacity-0"
-        >
+        <h1 ref={nameRef} className="text-2xl opacity-0">
           Verimark
         </h1>
       </div>
 
       {/* Home indicator bar from the design */}
       <div
-        className="absolute bottom-2 h-1 w-32 rounded-full bg-white/80"
+        className="absolute bottom-2 h-1 w-32 rounded-full bg-cream/80"
         aria-hidden="true"
       />
     </div>

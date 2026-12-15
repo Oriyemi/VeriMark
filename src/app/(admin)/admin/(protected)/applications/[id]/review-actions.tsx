@@ -3,6 +3,18 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  ShieldCheck,
+  FileText,
+  Plus,
+  Trash2,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  LoaderCircle,
+  ClipboardList,
+  ChevronDown,
+} from "lucide-react";
 
 type ReviewActionsProps = {
   applicationId: string;
@@ -58,10 +70,7 @@ export default function ReviewActions({
     }
 
     setError("");
-    setDocuments((previous) => [
-      ...previous,
-      { ...emptyDocument },
-    ]);
+    setDocuments((previous) => [...previous, { ...emptyDocument }]);
   }
 
   function removeDocument(index: number) {
@@ -149,9 +158,7 @@ export default function ReviewActions({
       router.refresh();
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong."
+        err instanceof Error ? err.message : "Something went wrong."
       );
     } finally {
       setLoading(false);
@@ -160,230 +167,313 @@ export default function ReviewActions({
 
   if (isReviewed) {
     return (
-      <section className="rounded-xl border border-[#E9ECF2] bg-white p-6">
-        <h3 className="font-semibold text-[#172033]">
-          Application review
-        </h3>
+      <section className="font-[Helvetica,Arial,sans-serif]">
+        <div className="flex items-start gap-3 rounded-xl bg-[#40233D]/[0.06] p-4">
+          <ShieldCheck
+            size={20}
+            className="mt-0.5 shrink-0 text-[#40233D]"
+          />
 
-        <p className="mt-2 text-sm text-[#7B8494]">
-          This application has already been {status}.
-        </p>
+          <div>
+            <h3 className="text-sm font-bold text-[#40233D]">
+              Application review completed
+            </h3>
+
+            <p className="mt-1 text-xs leading-5 text-[#806D7A]">
+              This application has already been {status}.
+            </p>
+          </div>
+        </div>
       </section>
     );
   }
 
   return (
-    <section className="rounded-xl border border-[#E9ECF2] bg-white p-6">
-      <h3 className="font-semibold text-[#172033]">
-        Review application
-      </h3>
+    <section className="font-[Helvetica,Arial,sans-serif]">
+      <div className="mb-6 flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#40233D]/[0.06] text-[#40233D]">
+          <ShieldCheck size={19} />
+        </div>
 
-      <p className="mt-1 text-sm text-[#7B8494]">
-        Record your decision on this company application.
-      </p>
+        <div>
+          <h3 className="text-sm font-bold text-[#40233D]">
+            Review application
+          </h3>
 
-      <div className="mt-5">
+          <p className="mt-1 text-xs text-[#A18D98]">
+            Record your decision on this company application.
+          </p>
+        </div>
+      </div>
+
+      {/* Internal review note */}
+      <div>
         <label
           htmlFor="review-note"
-          className="mb-2 block text-sm font-medium text-[#172033]"
+          className="mb-2 block text-xs font-bold text-[#40233D]"
         >
           Internal review note
+          <span className="ml-1 font-normal text-[#A18D98]">
+            (Optional)
+          </span>
         </label>
 
         <textarea
           id="review-note"
           value={note}
           onChange={(event) => setNote(event.target.value)}
-          placeholder="Add a note about your decision (optional)"
+          placeholder="Add a note about your decision..."
           rows={4}
           disabled={loading}
-          className="w-full rounded-lg border border-[#E9ECF2] p-3 text-sm text-[#172033] outline-none focus:border-[#315CF5]"
+          className="w-full rounded-xl border border-[#E9D7C2] bg-[#FFF9EF] p-4 text-sm text-[#40233D] outline-none transition placeholder:text-[#B6A5AD] focus:border-[#FF5146] focus:ring-2 focus:ring-[#FF5146]/10 disabled:opacity-50"
         />
       </div>
 
-      <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50/50 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h4 className="font-semibold text-[#172033]">
-              Request additional documents
-            </h4>
+      {/* Additional document requests */}
+      <div className="mt-6 overflow-hidden rounded-2xl border border-[#E9D7C2] bg-[#FFF9EF]">
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => {
+            setShowDocumentForm((previous) => !previous);
+            setError("");
+          }}
+          className="flex w-full items-center justify-between gap-4 p-5 text-left transition hover:bg-[#FBE9CF]/40 disabled:opacity-50"
+        >
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FF5146]/10 text-[#FF5146]">
+              <FileText size={19} />
+            </div>
 
-            <p className="mt-1 text-sm text-[#7B8494]">
-              Specify exactly what the company needs to submit.
-            </p>
+            <div>
+              <h4 className="text-sm font-bold text-[#40233D]">
+                Request additional documents
+              </h4>
+
+              <p className="mt-1 text-xs text-[#A18D98]">
+                Specify what the company needs to submit.
+              </p>
+            </div>
           </div>
 
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => {
-              setShowDocumentForm((previous) => !previous);
-              setError("");
-            }}
-            className="rounded-lg border border-amber-300 px-4 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
-          >
-            {showDocumentForm ? "Hide form" : "Add document requests"}
-          </button>
-        </div>
+          <ChevronDown
+            size={18}
+            className={`shrink-0 text-[#806D7A] transition-transform ${
+              showDocumentForm ? "rotate-180" : ""
+            }`}
+          />
+        </button>
 
         {showDocumentForm && (
-          <div className="mt-5 space-y-5">
-            {documents.map((document, index) => (
-              <div
-                key={index}
-                className="rounded-lg border border-[#E9ECF2] bg-white p-4"
-              >
-                <div className="mb-4 flex items-center justify-between">
-                  <h5 className="text-sm font-semibold text-[#172033]">
-                    Document {index + 1}
-                  </h5>
+          <div className="border-t border-[#E9D7C2] p-4 sm:p-5">
+            <div className="mb-5 flex items-center justify-between">
+              <p className="text-xs font-bold text-[#40233D]">
+                Requested documents
+              </p>
 
-                  {documents.length > 1 && (
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={() => removeDocument(index)}
-                      className="text-sm font-medium text-red-600 hover:text-red-700"
-                    >
-                      Remove
-                    </button>
-                  )}
+              <span className="rounded-full bg-[#FBE9CF] px-3 py-1 text-[10px] font-bold text-[#806D7A]">
+                {documents.length} / 20
+              </span>
+            </div>
+
+            <div className="space-y-4">
+              {documents.map((document, index) => (
+                <div
+                  key={index}
+                  className="rounded-xl border border-[#E9D7C2] bg-white p-4"
+                >
+                  <div className="mb-5 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#40233D]/[0.06] text-xs font-bold text-[#40233D]">
+                        {index + 1}
+                      </span>
+
+                      <h5 className="text-xs font-bold text-[#40233D]">
+                        Document request
+                      </h5>
+                    </div>
+
+                    {documents.length > 1 && (
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={() => removeDocument(index)}
+                        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-[#FF5146] transition hover:bg-[#FF5146]/10 disabled:opacity-50"
+                      >
+                        <Trash2 size={13} />
+                        Remove
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="space-y-4">
+                    <div>
+                      <label
+                        htmlFor={`document-name-${index}`}
+                        className="mb-2 block text-xs font-bold text-[#40233D]"
+                      >
+                        Document name *
+                      </label>
+
+                      <input
+                        id={`document-name-${index}`}
+                        type="text"
+                        value={document.name}
+                        onChange={(event) =>
+                          updateDocument(index, "name", event.target.value)
+                        }
+                        placeholder="e.g. CAC Certificate"
+                        disabled={loading}
+                        className="w-full rounded-xl border border-[#E9D7C2] bg-[#FFF9EF] p-3 text-sm text-[#40233D] outline-none transition placeholder:text-[#B6A5AD] focus:border-[#FF5146] disabled:opacity-50"
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor={`document-reason-${index}`}
+                        className="mb-2 block text-xs font-bold text-[#40233D]"
+                      >
+                        Reason for request *
+                      </label>
+
+                      <textarea
+                        id={`document-reason-${index}`}
+                        value={document.reason}
+                        onChange={(event) =>
+                          updateDocument(index, "reason", event.target.value)
+                        }
+                        placeholder="Explain why this document is required."
+                        rows={3}
+                        disabled={loading}
+                        className="w-full rounded-xl border border-[#E9D7C2] bg-[#FFF9EF] p-3 text-sm text-[#40233D] outline-none transition placeholder:text-[#B6A5AD] focus:border-[#FF5146] disabled:opacity-50"
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor={`document-instructions-${index}`}
+                        className="mb-2 block text-xs font-bold text-[#40233D]"
+                      >
+                        Upload instructions
+                        <span className="ml-1 font-normal text-[#A18D98]">
+                          (Optional)
+                        </span>
+                      </label>
+
+                      <textarea
+                        id={`document-instructions-${index}`}
+                        value={document.instructions}
+                        onChange={(event) =>
+                          updateDocument(
+                            index,
+                            "instructions",
+                            event.target.value
+                          )
+                        }
+                        placeholder="e.g. Upload a clear PDF or image."
+                        rows={2}
+                        disabled={loading}
+                        className="w-full rounded-xl border border-[#E9D7C2] bg-[#FFF9EF] p-3 text-sm text-[#40233D] outline-none transition placeholder:text-[#B6A5AD] focus:border-[#FF5146] disabled:opacity-50"
+                      />
+                    </div>
+                  </div>
                 </div>
-
-                <div className="space-y-4">
-                  <div>
-                    <label
-                      htmlFor={`document-name-${index}`}
-                      className="mb-2 block text-sm font-medium text-[#172033]"
-                    >
-                      Document name *
-                    </label>
-
-                    <input
-                      id={`document-name-${index}`}
-                      type="text"
-                      value={document.name}
-                      onChange={(event) =>
-                        updateDocument(index, "name", event.target.value)
-                      }
-                      placeholder="e.g. CAC Certificate"
-                      disabled={loading}
-                      className="w-full rounded-lg border border-[#E9ECF2] p-3 text-sm text-[#172033] outline-none focus:border-[#315CF5]"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor={`document-reason-${index}`}
-                      className="mb-2 block text-sm font-medium text-[#172033]"
-                    >
-                      Reason for request *
-                    </label>
-
-                    <textarea
-                      id={`document-reason-${index}`}
-                      value={document.reason}
-                      onChange={(event) =>
-                        updateDocument(index, "reason", event.target.value)
-                      }
-                      placeholder="Explain why this document is required."
-                      rows={3}
-                      disabled={loading}
-                      className="w-full rounded-lg border border-[#E9ECF2] p-3 text-sm text-[#172033] outline-none focus:border-[#315CF5]"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor={`document-instructions-${index}`}
-                      className="mb-2 block text-sm font-medium text-[#172033]"
-                    >
-                      Upload instructions (optional)
-                    </label>
-
-                    <textarea
-                      id={`document-instructions-${index}`}
-                      value={document.instructions}
-                      onChange={(event) =>
-                        updateDocument(
-                          index,
-                          "instructions",
-                          event.target.value
-                        )
-                      }
-                      placeholder="e.g. Upload a clear PDF or image."
-                      rows={2}
-                      disabled={loading}
-                      className="w-full rounded-lg border border-[#E9ECF2] p-3 text-sm text-[#172033] outline-none focus:border-[#315CF5]"
-                    />
-                  </div>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
 
             <button
               type="button"
               disabled={loading || documents.length >= 20}
               onClick={addDocument}
-              className="rounded-lg border border-dashed border-[#315CF5] px-4 py-2.5 text-sm font-semibold text-[#315CF5] hover:bg-blue-50 disabled:opacity-50"
+              className="mt-4 inline-flex items-center gap-2 rounded-xl border border-dashed border-[#FF5146]/50 px-4 py-3 text-xs font-bold text-[#FF5146] transition hover:bg-[#FF5146]/5 disabled:opacity-50"
             >
-              + Add another document
+              <Plus size={15} />
+              Add another document
             </button>
 
-            <p className="text-xs text-[#7B8494]">
+            <p className="mt-3 text-[10px] text-[#A18D98]">
               You can request up to 20 documents at a time.
             </p>
           </div>
         )}
       </div>
 
+      {/* Feedback */}
       {error && (
-        <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <div
+          role="alert"
+          className="mt-5 flex items-start gap-2 rounded-xl bg-[#FF5146]/10 p-4 text-xs leading-5 text-[#D9433B]"
+        >
+          <AlertCircle size={16} className="mt-0.5 shrink-0" />
           {error}
-        </p>
+        </div>
       )}
 
       {message && (
-        <p className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-700">
+        <div
+          role="status"
+          className="mt-5 flex items-start gap-2 rounded-xl bg-[#40233D]/[0.06] p-4 text-xs leading-5 text-[#40233D]"
+        >
+          <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
           {message}
-        </p>
+        </div>
       )}
 
-      <div className="mt-5 flex flex-wrap gap-3">
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => handleReview("approve")}
-          className="rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {loading ? "Processing..." : "Approve application"}
-        </button>
+      {/* Decision buttons */}
+      <div className="mt-6 border-t border-[#E9D7C2] pt-5">
+        <p className="mb-4 text-xs font-bold text-[#40233D]">
+          Application decision
+        </p>
 
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => {
-            if (!showDocumentForm) {
-              setShowDocumentForm(true);
-              setError("Add at least one document before submitting your request.");
-              return;
-            }
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => handleReview("approve")}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#40233D] px-5 py-3 text-xs font-bold text-[#FBE9CF] transition hover:bg-[#51334C] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {loading ? (
+              <LoaderCircle size={15} className="animate-spin" />
+            ) : (
+              <CheckCircle2 size={15} />
+            )}
+            {loading ? "Processing..." : "Approve application"}
+          </button>
 
-            handleReview("request_more_info");
-          }}
-          className="rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Request more information
-        </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              if (!showDocumentForm) {
+                setShowDocumentForm(true);
+                setError(
+                  "Add at least one document before submitting your request."
+                );
+                return;
+              }
 
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => handleReview("reject")}
-          className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {loading ? "Processing..." : "Reject application"}
-        </button>
+              handleReview("request_more_info");
+            }}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E9D7C2] bg-[#FBE9CF] px-5 py-3 text-xs font-bold text-[#40233D] transition hover:bg-[#F4DFC0] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <ClipboardList size={15} />
+            Request more information
+          </button>
+
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => handleReview("reject")}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF5146] px-5 py-3 text-xs font-bold text-white transition hover:bg-[#E9433B] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {loading ? (
+              <LoaderCircle size={15} className="animate-spin" />
+            ) : (
+              <XCircle size={15} />
+            )}
+            {loading ? "Processing..." : "Reject application"}
+          </button>
+        </div>
       </div>
     </section>
   );

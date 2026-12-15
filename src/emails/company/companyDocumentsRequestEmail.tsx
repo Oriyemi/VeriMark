@@ -1,13 +1,17 @@
 
 import {
-  Html,
-  Head,
-  Body,
-  Container,
   Heading,
   Text,
+  Section,
   Hr,
 } from "@react-email/components";
+
+import { EmailLayout } from "../components/EmailLayout";
+import {
+  emailTheme,
+  emailFont,
+  emailDisplayFont,
+} from "../components/theme";
 
 type RequestedDocument = {
   name: string;
@@ -29,123 +33,309 @@ export default function CompanyDocumentsRequestEmail({
   documents,
 }: CompanyDocumentsRequestEmailProps) {
   return (
-    <Html>
-      <Head />
-      <Body style={styles.body}>
-        <Container style={styles.container}>
-          <Heading style={styles.logo}>
-            VeriMark
-          </Heading>
+    <EmailLayout
+      preview={`Additional documents are required for the ${companyName} application.`}
+    >
+      <Text
+        style={{
+          color: emailTheme.accent,
+          fontFamily: emailFont,
+          fontSize: "10px",
+          fontWeight: "700",
+          letterSpacing: "2px",
+          textTransform: "uppercase",
+          margin: "0 0 16px",
+        }}
+      >
+        Action required
+      </Text>
 
-          <Hr style={styles.divider} />
+      <Heading
+        style={{
+          color: emailTheme.text,
+          fontFamily: emailDisplayFont,
+          fontSize: "29px",
+          fontWeight: "bold",
+          lineHeight: "38px",
+          letterSpacing: "-0.7px",
+          margin: "0 0 20px",
+        }}
+      >
+        A little more information is needed.
+      </Heading>
 
-          <Heading style={styles.heading}>
-            Additional documents required
-          </Heading>
+      <Text
+        style={{
+          color: emailTheme.muted,
+          fontFamily: emailFont,
+          fontSize: "14px",
+          lineHeight: "24px",
+          margin: "0 0 18px",
+        }}
+      >
+        Hello {contactName},
+      </Text>
 
-          <Text style={styles.text}>
-            Hello {contactName},
-          </Text>
+      <Text
+        style={{
+          color: emailTheme.text,
+          fontFamily: emailFont,
+          fontSize: "14px",
+          lineHeight: "24px",
+          margin: "0 0 20px",
+        }}
+      >
+        We've reviewed the application submitted for{" "}
+        <strong>{companyName}</strong>. Before we can continue the
+        verification process, we need you to provide some additional
+        documents.
+      </Text>
 
-          <Text style={styles.text}>
-            We have reviewed the application submitted for {companyName}.
-            Before we can continue the verification process, we need you
-            to provide the following additional documents.
-          </Text>
+      {/* Application reference */}
+      <Section
+        style={{
+          backgroundColor: emailTheme.background,
+          border: `1px solid ${emailTheme.border}`,
+          borderRadius: "10px",
+          padding: "15px 18px",
+          margin: "0 0 25px",
+        }}
+      >
+        <Text
+          style={{
+            color: emailTheme.muted,
+            fontFamily: emailFont,
+            fontSize: "10px",
+            fontWeight: "700",
+            letterSpacing: "1.2px",
+            textTransform: "uppercase",
+            margin: "0 0 6px",
+          }}
+        >
+          Application reference
+        </Text>
 
-          {documents.map((document, index) => (
-            <div key={index} style={styles.document}>
-              <Text style={styles.documentTitle}>
-                {index + 1}. {document.name}
-              </Text>
+        <Text
+          style={{
+            color: emailTheme.primary,
+            fontFamily: emailFont,
+            fontSize: "13px",
+            fontWeight: "700",
+            margin: 0,
+          }}
+        >
+          {applicationReference}
+        </Text>
+      </Section>
 
-              <Text style={styles.text}>
-                <strong>Reason:</strong> {document.reason}
-              </Text>
+      {/* Requested documents */}
+      <Text
+        style={{
+          color: emailTheme.text,
+          fontFamily: emailFont,
+          fontSize: "12px",
+          fontWeight: "700",
+          margin: "0 0 14px",
+        }}
+      >
+        Documents requested ({documents.length})
+      </Text>
 
-              {document.instructions && (
-                <Text style={styles.text}>
-                  <strong>Instructions:</strong> {document.instructions}
-                </Text>
-              )}
-            </div>
-          ))}
+      {documents.map((document, index) => (
+        <Section
+          key={index}
+          style={{
+            backgroundColor: emailTheme.surface,
+            border: `1px solid ${emailTheme.border}`,
+            borderRadius: "11px",
+            padding: "18px",
+            margin: "0 0 13px",
+          }}
+        >
+          <table
+            cellPadding="0"
+            cellSpacing="0"
+            role="presentation"
+            style={{ width: "100%" }}
+          >
+            <tbody>
+              <tr>
+                <td
+                  style={{
+                    width: "30px",
+                    verticalAlign: "top",
+                  }}
+                >
+                  <div
+                    style={{
+                      width: "25px",
+                      height: "25px",
+                      backgroundColor: emailTheme.background,
+                      borderRadius: "7px",
+                      color: emailTheme.primary,
+                      fontFamily: emailFont,
+                      fontSize: "12px",
+                      fontWeight: "700",
+                      lineHeight: "25px",
+                      textAlign: "center" as const,
+                    }}
+                  >
+                    {index + 1}
+                  </div>
+                </td>
 
-          <Text style={styles.reference}>
-            Application reference: {applicationReference}
-          </Text>
+                <td style={{ verticalAlign: "top" }}>
+                  <Text
+                    style={{
+                      color: emailTheme.text,
+                      fontFamily: emailDisplayFont,
+                      fontSize: "17px",
+                      fontWeight: "bold",
+                      lineHeight: "24px",
+                      margin: "0 0 12px",
+                    }}
+                  >
+                    {document.name}
+                  </Text>
 
-          <Text style={styles.text}>
-            Please sign in to your VeriMark account to provide the
-            requested documents.
-          </Text>
+                  <Text
+                    style={{
+                      color: emailTheme.accent,
+                      fontFamily: emailFont,
+                      fontSize: "10px",
+                      fontWeight: "700",
+                      letterSpacing: "1px",
+                      textTransform: "uppercase",
+                      margin: "0 0 5px",
+                    }}
+                  >
+                    Why we need it
+                  </Text>
 
-          <Text style={styles.text}>
-            Regards,
-            <br />
-            VeriMark Administration
-          </Text>
+                  <Text
+                    style={{
+                      color: emailTheme.muted,
+                      fontFamily: emailFont,
+                      fontSize: "12px",
+                      lineHeight: "20px",
+                      margin: "0 0 13px",
+                    }}
+                  >
+                    {document.reason}
+                  </Text>
 
-          <Hr style={styles.divider} />
+                  {document.instructions && (
+                    <>
+                      <Hr
+                        style={{
+                          borderColor: emailTheme.border,
+                          borderWidth: "1px 0 0",
+                          margin: "0 0 12px",
+                        }}
+                      />
 
-          <Text style={styles.footer}>
-            This is an official communication from VeriMark Administration.
-          </Text>
-        </Container>
-      </Body>
-    </Html>
+                      <Text
+                        style={{
+                          color: emailTheme.primary,
+                          fontFamily: emailFont,
+                          fontSize: "10px",
+                          fontWeight: "700",
+                          letterSpacing: "1px",
+                          textTransform: "uppercase",
+                          margin: "0 0 5px",
+                        }}
+                      >
+                        Upload instructions
+                      </Text>
+
+                      <Text
+                        style={{
+                          color: emailTheme.muted,
+                          fontFamily: emailFont,
+                          fontSize: "12px",
+                          lineHeight: "20px",
+                          margin: 0,
+                        }}
+                      >
+                        {document.instructions}
+                      </Text>
+                    </>
+                  )}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </Section>
+      ))}
+
+      {/* Next step */}
+      <Section
+        style={{
+          backgroundColor: "#FFF0E8",
+          borderRadius: "11px",
+          padding: "18px 20px",
+          margin: "25px 0 0",
+        }}
+      >
+        <Text
+          style={{
+            color: emailTheme.text,
+            fontFamily: emailFont,
+            fontSize: "12px",
+            fontWeight: "700",
+            margin: "0 0 8px",
+          }}
+        >
+          What happens next?
+        </Text>
+
+        <Text
+          style={{
+            color: emailTheme.muted,
+            fontFamily: emailFont,
+            fontSize: "12px",
+            lineHeight: "21px",
+            margin: 0,
+          }}
+        >
+          Sign in to your VeriMark company account and visit your
+          application page to upload the requested documents. Once
+          submitted, your application can continue through the review
+          process.
+        </Text>
+      </Section>
+
+      <Hr
+        style={{
+          borderColor: emailTheme.border,
+          borderWidth: "1px 0 0",
+          margin: "25px 0 18px",
+        }}
+      />
+
+      <Text
+        style={{
+          color: emailTheme.muted,
+          fontFamily: emailFont,
+          fontSize: "12px",
+          lineHeight: "20px",
+          margin: "0 0 5px",
+        }}
+      >
+        Thank you for your cooperation.
+      </Text>
+
+      <Text
+        style={{
+          color: emailTheme.primary,
+          fontFamily: emailFont,
+          fontSize: "12px",
+          fontWeight: "700",
+          margin: 0,
+        }}
+      >
+        VeriMark Administration
+      </Text>
+    </EmailLayout>
   );
 }
-
-const styles = {
-  body: {
-    backgroundColor: "#F5F7FB",
-    fontFamily: "Arial, sans-serif",
-  },
-  container: {
-    backgroundColor: "#FFFFFF",
-    margin: "40px auto",
-    padding: "32px",
-    borderRadius: "10px",
-    maxWidth: "560px",
-  },
-  logo: {
-    color: "#315CF5",
-    fontSize: "25px",
-    fontWeight: "bold" as const,
-  },
-  heading: {
-    color: "#172033",
-    fontSize: "22px",
-  },
-  text: {
-    color: "#526078",
-    fontSize: "14px",
-    lineHeight: "24px",
-  },
-  document: {
-    backgroundColor: "#F8F9FB",
-    padding: "16px",
-    margin: "16px 0",
-    borderRadius: "8px",
-  },
-  documentTitle: {
-    color: "#172033",
-    fontSize: "15px",
-    fontWeight: "bold" as const,
-  },
-  reference: {
-    color: "#315CF5",
-    fontSize: "13px",
-    fontWeight: "bold" as const,
-  },
-  divider: {
-    borderColor: "#E9ECF2",
-    margin: "24px 0",
-  },
-  footer: {
-    color: "#98A2B3",
-    fontSize: "11px",
-    lineHeight: "18px",
-  },
-};

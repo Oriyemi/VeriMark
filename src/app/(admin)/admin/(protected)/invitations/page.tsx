@@ -1,4 +1,16 @@
 
+import {
+  Mail,
+  Send,
+  CheckCircle2,
+  Clock3,
+  Building2,
+  CalendarDays,
+  UserRound,
+  ShieldCheck,
+  Ban,
+  Hourglass,
+} from "lucide-react";
 import { db } from "@/lib/db";
 
 export const instant = false;
@@ -47,123 +59,210 @@ export default async function InvitationsPage() {
     {
       label: "Total invitations",
       value: invitations.length,
+      description: "All invitations issued",
+      icon: Mail,
     },
     {
       label: "Pending",
       value: invitations.filter((item) => getStatus(item) === "Pending").length,
+      description: "Awaiting acceptance",
+      icon: Clock3,
+      highlight: true,
     },
     {
       label: "Accepted",
       value: invitations.filter((item) => getStatus(item) === "Accepted").length,
+      description: "Successfully accepted",
+      icon: CheckCircle2,
     },
   ];
 
+  function statusStyle(status: string) {
+    switch (status) {
+      case "Accepted":
+        return "bg-[#40233D]/[0.07] text-[#40233D]";
+      case "Revoked":
+        return "bg-[#FF5146]/10 text-[#D9433B]";
+      case "Expired":
+        return "bg-[#806D7A]/10 text-[#806D7A]";
+      default:
+        return "bg-[#FF5146]/10 text-[#D9433B]";
+    }
+  }
+
+  function StatusIcon({ status }: { status: string }) {
+    if (status === "Accepted") return <CheckCircle2 size={13} />;
+    if (status === "Revoked") return <Ban size={13} />;
+    if (status === "Expired") return <Hourglass size={13} />;
+    return <Clock3 size={13} />;
+  }
+
   return (
-    <div>
-      <div className="mb-8">
-        <p className="text-sm font-medium text-[#315CF5]">
-          Administration
-        </p>
-
-        <h2 className="mt-1 text-2xl font-bold text-[#172033]">
-          Invitations
-        </h2>
-
-        <p className="mt-2 text-sm text-[#7B8494]">
-          Monitor company owner and employee invitations across VeriMark.
-        </p>
-      </div>
-
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        {stats.map((stat) => (
-          <section
-            key={stat.label}
-            className="rounded-xl border border-[#E9ECF2] bg-white p-5"
-          >
-            <p className="text-sm text-[#7B8494]">{stat.label}</p>
-            <p className="mt-2 text-2xl font-bold text-[#172033]">
-              {stat.value}
-            </p>
-          </section>
-        ))}
-      </div>
-
-      <section className="overflow-hidden rounded-xl border border-[#E9ECF2] bg-white">
-        <div className="border-b border-[#E9ECF2] px-6 py-5">
-          <h3 className="font-semibold text-[#172033]">
-            All invitations
-          </h3>
-
-          <p className="mt-1 text-sm text-[#7B8494]">
-            {invitations.length} invitation(s) recorded
+    <main className="font-[Helvetica,Arial,sans-serif] text-[#40233D]">
+      {/* Heading */}
+      <div className="mb-9">
+        <div className="mb-3 flex items-center gap-2">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#FF5146]" />
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF5146]">
+            Administration
           </p>
         </div>
 
+        <h1 className="text-3xl font-bold tracking-tight text-[#40233D] sm:text-4xl">
+          Invitations.
+        </h1>
+
+        <p className="mt-3 max-w-xl text-sm leading-6 text-[#806D7A]">
+          Monitor company owner and employee invitations across the
+          VeriMark platform.
+        </p>
+      </div>
+
+      {/* Statistics */}
+      <div className="mb-8 grid gap-4 sm:grid-cols-3">
+        {stats.map((stat) => {
+          const Icon = stat.icon;
+
+          return (
+            <section
+              key={stat.label}
+              className="rounded-2xl border border-[#E9D7C2] bg-[#FFF9EF] p-5 sm:p-6"
+            >
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-[#806D7A]">
+                  {stat.label}
+                </p>
+
+                <div
+                  className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                    stat.highlight
+                      ? "bg-[#FF5146]/10 text-[#FF5146]"
+                      : "bg-[#40233D]/[0.06] text-[#40233D]"
+                  }`}
+                >
+                  <Icon size={19} />
+                </div>
+              </div>
+
+              <p className="mt-5 text-3xl font-bold tabular-nums text-[#40233D]">
+                {stat.value.toLocaleString()}
+              </p>
+
+              <p className="mt-2 text-xs text-[#A18D98]">
+                {stat.description}
+              </p>
+            </section>
+          );
+        })}
+      </div>
+
+      {/* Invitations table */}
+      <section className="overflow-hidden rounded-2xl border border-[#E9D7C2] bg-[#FFF9EF]">
+        <div className="flex flex-col justify-between gap-2 border-b border-[#E9D7C2] px-5 py-5 sm:flex-row sm:items-center sm:px-6">
+          <div>
+            <h2 className="text-base font-bold text-[#40233D]">
+              All invitations
+            </h2>
+
+            <p className="mt-1 text-xs text-[#A18D98]">
+              Invitation activity across VeriMark
+            </p>
+          </div>
+
+          <span className="w-fit rounded-full border border-[#E9D7C2] bg-[#FBE9CF] px-3 py-1.5 text-[10px] font-bold text-[#806D7A]">
+            {invitations.length.toLocaleString()} invitations
+          </span>
+        </div>
+
         {invitations.length === 0 ? (
-          <div className="px-6 py-16 text-center">
-            <h3 className="font-semibold text-[#172033]">
+          <div className="px-6 py-20 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#40233D]/[0.06] text-[#806D7A]">
+              <Send size={23} />
+            </div>
+
+            <h3 className="mt-4 text-sm font-bold text-[#40233D]">
               No invitations yet
             </h3>
 
-            <p className="mt-2 text-sm text-[#7B8494]">
+            <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-[#A18D98]">
               Invitations issued by VeriMark and company administrators
               will appear here.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-[#F8F9FB] text-xs uppercase text-[#7B8494]">
+            <table className="w-full min-w-[900px] text-left text-sm">
+              <thead className="bg-[#FBE9CF]/60 text-[10px] uppercase tracking-wider text-[#806D7A]">
                 <tr>
-                  <th className="px-6 py-4">Company</th>
-                  <th className="px-6 py-4">Email</th>
-                  <th className="px-6 py-4">Invitation type</th>
-                  <th className="px-6 py-4">Role</th>
-                  <th className="px-6 py-4">Date issued</th>
-                  <th className="px-6 py-4">Status</th>
+                  <th className="px-6 py-4 font-bold">Company</th>
+                  <th className="px-6 py-4 font-bold">Email</th>
+                  <th className="px-6 py-4 font-bold">Type</th>
+                  <th className="px-6 py-4 font-bold">Role</th>
+                  <th className="px-6 py-4 font-bold">Date issued</th>
+                  <th className="px-6 py-4 font-bold">Status</th>
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-[#E9ECF2]">
+              <tbody className="divide-y divide-[#E9D7C2]">
                 {invitations.map((invitation) => {
                   const status = getStatus(invitation);
 
                   return (
-                    <tr key={invitation.id}>
-                      <td className="px-6 py-4 font-semibold text-[#172033]">
-                        {invitation.registered_name ?? "Company not found"}
+                    <tr
+                      key={invitation.id}
+                      className="transition-colors hover:bg-[#FBE9CF]/30"
+                    >
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#40233D]/[0.06] text-[#40233D]">
+                            <Building2 size={16} />
+                          </div>
+
+                          <span className="font-semibold text-[#40233D]">
+                            {invitation.registered_name ?? "Company not found"}
+                          </span>
+                        </div>
                       </td>
 
-                      <td className="px-6 py-4 text-[#657084]">
-                        {invitation.email}
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-2 text-[#806D7A]">
+                          <Mail size={14} className="shrink-0" />
+                          {invitation.email}
+                        </div>
                       </td>
 
-                      <td className="px-6 py-4 text-[#657084]">
-                        {invitation.invitation_type === "company_owner"
-                          ? "Company owner"
-                          : "Employee"}
+                      <td className="px-6 py-4">
+                        <span className="inline-flex items-center gap-2 text-xs text-[#806D7A]">
+                          {invitation.invitation_type === "company_owner" ? (
+                            <ShieldCheck size={14} />
+                          ) : (
+                            <UserRound size={14} />
+                          )}
+
+                          {invitation.invitation_type === "company_owner"
+                            ? "Company owner"
+                            : "Employee"}
+                        </span>
                       </td>
 
-                      <td className="px-6 py-4 text-[#657084]">
-                        {invitation.role}
+                      <td className="px-6 py-4">
+                        <span className="rounded-lg bg-[#40233D]/[0.06] px-2.5 py-1 text-[10px] font-bold capitalize text-[#40233D]">
+                          {invitation.role}
+                        </span>
                       </td>
 
-                      <td className="px-6 py-4 text-[#657084]">
-                        {new Date(invitation.created_at).toLocaleDateString()}
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-2 whitespace-nowrap text-xs text-[#806D7A]">
+                          <CalendarDays size={14} />
+                          {new Date(invitation.created_at).toLocaleDateString()}
+                        </div>
                       </td>
 
                       <td className="px-6 py-4">
                         <span
-                          className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                            status === "Accepted"
-                              ? "bg-green-50 text-green-700"
-                              : status === "Revoked"
-                                ? "bg-red-50 text-red-700"
-                                : status === "Expired"
-                                  ? "bg-gray-100 text-gray-700"
-                                  : "bg-blue-50 text-blue-700"
-                          }`}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-bold ${statusStyle(status)}`}
                         >
+                          <StatusIcon status={status} />
                           {status}
                         </span>
                       </td>
@@ -175,6 +274,6 @@ export default async function InvitationsPage() {
           </div>
         )}
       </section>
-    </div>
+    </main>
   );
 }

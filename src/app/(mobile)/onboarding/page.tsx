@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -7,19 +8,17 @@ export default function OnboardingPage() {
   const router = useRouter();
 
   const handleGetStarted = () => {
-    // Cookie so the proxy can skip onboarding for returning users (1 year)
     document.cookie =
       "verimark_onboarded=1; path=/; max-age=31536000; samesite=lax";
     router.push("/scan");
   };
 
   return (
-    // 1cqw = 1% of width, so px / 402 * 100
     <main
-      className="relative h-dvh w-full overflow-hidden bg-white"
+      className="relative h-dvh w-full overflow-hidden bg-[#FBE9CF] font-[Helvetica,Arial,sans-serif]"
       style={{ containerType: "inline-size" }}
     >
-      {/* Photo: starts at the very top, ends where it did in Figma */}
+      {/* Hero illustration */}
       <div
         className="absolute overflow-hidden"
         style={{
@@ -39,9 +38,9 @@ export default function OnboardingPage() {
         />
       </div>
 
-      {/* Blue circle: 658 x 658, top 422, left -129 */}
+      {/* Plum circular background */}
       <div
-        className="absolute rounded-full bg-[#2B5CFF]"
+        className="absolute rounded-full bg-[#40233D]"
         style={{
           left: "-32.09cqw",
           top: "104.98cqw",
@@ -51,7 +50,7 @@ export default function OnboardingPage() {
         aria-hidden="true"
       />
 
-      {/* QR: 204 x 204, top 473, left 99 */}
+      {/* QR illustration */}
       <div
         className="absolute"
         style={{
@@ -71,9 +70,9 @@ export default function OnboardingPage() {
         />
       </div>
 
-      {/* Text: 239 x 54, top 677, left 81, Inter Medium 20/27, -1% */}
+      {/* Introductory message */}
       <p
-        className="absolute text-center font-medium text-white"
+        className="absolute text-center font-medium text-[#FBE9CF]"
         style={{
           left: "20.15cqw",
           top: "168.41cqw",
@@ -86,11 +85,11 @@ export default function OnboardingPage() {
         Verify the authenticity of what you buy in minutes
       </p>
 
-      {/* Button: 378 x 51, left 12, radius 24, Inter Medium 16, -0.3px */}
+      {/* Get started */}
       <button
         type="button"
         onClick={handleGetStarted}
-        className="absolute flex items-center justify-center bg-white font-medium text-[#2B5CFF] transition active:scale-[0.98]"
+        className="absolute flex items-center justify-center bg-[#FF5146] font-bold text-[#FFF9EF] transition-transform duration-150 active:scale-[0.98]"
         style={{
           left: "2.99cqw",
           bottom: "10.45cqw",

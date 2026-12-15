@@ -48,6 +48,7 @@ export default function CameraScanner() {
     return () => {
       cancelled = true;
       controlsRef.current?.stop();
+      controlsRef.current = null;
     };
   }, []);
 
@@ -55,6 +56,7 @@ export default function CameraScanner() {
     setCode(null);
     setError(null);
     lockedRef.current = false;
+
     videoRef.current?.play().catch(() => {
       setError("Unable to restart camera. Please refresh.");
     });
@@ -64,12 +66,18 @@ export default function CameraScanner() {
     const stream = videoRef.current?.srcObject as MediaStream | null;
     const track = stream?.getVideoTracks()[0];
 
+    if (!track) {
+      setError("Flash is not available.");
+      return;
+    }
+
     try {
-      await track?.applyConstraints({
+      await track.applyConstraints({
         advanced: [{ torch: !torchOn } as MediaTrackConstraintSet],
       });
 
       setTorchOn((current) => !current);
+      setError(null);
     } catch {
       setError("Flash is not supported on this device.");
     }
@@ -82,88 +90,143 @@ export default function CameraScanner() {
   };
 
   return (
-    <div className="relative h-dvh w-full overflow-hidden bg-black">
+    <main className="relative h-dvh w-full overflow-hidden bg-[#40233D] font-[Helvetica,Arial,sans-serif]">
+
+      {/* Camera */}
       <video
         ref={videoRef}
-        className="h-full w-full object-cover"
+        className="absolute inset-0 h-full w-full object-cover"
         playsInline
         muted
       />
 
+      {/* Dark camera overlay */}
+      <div className="pointer-events-none absolute inset-0 bg-[#40233D]/35" />
+
+      {/* Scanner frame */}
       <div
-        className={`pointer-events-none absolute left-1/2 top-[57%] aspect-[1/0.96] w-[90%]
-          -translate-x-1/2 -translate-y-1/2 rounded-[28px] border-2
-          shadow-[0_0_0_100vmax_rgba(0,0,0,0.45)] transition-colors duration-300 ${
-            code ? "border-green-400" : "border-white/90"
+        className={`pointer-events-none absolute left-1/2 top-[52%]
+          aspect-square w-[78%] max-w-[340px]
+          -translate-x-1/2 -translate-y-1/2
+          rounded-[28px] border-2 transition-colors duration-300
+          shadow-[0_0_0_100vmax_rgba(64,35,61,0.48)]
+          ${
+            code
+              ? "border-[#FF5146]"
+              : "border-[#FBE9CF]"
           }`}
       >
+        {/* Corner details */}
+        <span className="absolute -left-[2px] -top-[2px] h-10 w-10 rounded-tl-[28px] border-l-[5px] border-t-[5px] border-[#FF5146]" />
+        <span className="absolute -right-[2px] -top-[2px] h-10 w-10 rounded-tr-[28px] border-r-[5px] border-t-[5px] border-[#FF5146]" />
+        <span className="absolute -bottom-[2px] -left-[2px] h-10 w-10 rounded-bl-[28px] border-b-[5px] border-l-[5px] border-[#FF5146]" />
+        <span className="absolute -bottom-[2px] -right-[2px] h-10 w-10 rounded-br-[28px] border-b-[5px] border-r-[5px] border-[#FF5146]" />
+
         {!code && (
-          <div className="animate-scan-line absolute inset-x-4 h-0.5 rounded-full bg-[#2B5CFF] shadow-[0_0_8px_#2B5CFF]" />
+          <div className="absolute inset-x-4 top-1/2 h-[2px] -translate-y-1/2 animate-scan-line bg-[#FF5146] shadow-[0_0_12px_#FF5146]" />
+        )}
+
+        {code && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="rounded-full bg-[#40233D] px-4 py-2 text-sm font-semibold text-[#FBE9CF]">
+              Code captured
+            </span>
+          </div>
         )}
       </div>
 
-      <p className="pointer-events-none absolute inset-x-0 top-[31%] text-center text-xs text-white">
-        Let barcode be in the scanner frame
-      </p>
+      {/* Header */}
+      <header className="absolute inset-x-0 top-0 flex items-center justify-between px-6 pb-5 pt-[max(1.5rem,env(safe-area-inset-top))]">
 
-      <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
         <button
           onClick={() => router.back()}
-          aria-label="Close"
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white active:scale-95"
+          aria-label="Close scanner"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-[#FBE9CF]/30 bg-[#40233D]/60 text-[#FBE9CF]"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
 
+        <div className="text-center">
+          <p className="text-base font-semibold tracking-wide text-[#FBE9CF]">
+            VeriMark
+          </p>
+          <p className="text-[10px] tracking-[0.2em] text-[#FBE9CF]/65">
+            VERIFY · TRUST · TRADE
+          </p>
+        </div>
+
         <button
           onClick={toggleTorch}
           aria-label="Toggle flash"
-          className={`flex h-9 w-9 items-center justify-center rounded-full text-white active:scale-95 ${
-            torchOn ? "bg-yellow-500" : "bg-black/40"
+          className={`flex h-11 w-11 items-center justify-center rounded-full border border-[#FBE9CF]/30 ${
+            torchOn
+              ? "bg-[#FF5146] text-white"
+              : "bg-[#40233D]/60 text-[#FBE9CF]"
           }`}
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
             <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" />
           </svg>
         </button>
+      </header>
+
+      {/* Instructions */}
+      <div className="pointer-events-none absolute inset-x-6 top-[23%] text-center">
+        <p className="text-2xl font-medium tracking-tight text-[#FBE9CF]">
+          Scan to verify.
+        </p>
+        <p className="mt-2 text-sm text-[#FBE9CF]/75">
+          Position the product QR code inside the frame.
+        </p>
       </div>
 
+      {/* Error */}
       {error && (
-        <p className="absolute inset-x-6 bottom-28 text-center text-sm text-red-300">
+        <div className="absolute inset-x-6 bottom-36 rounded-xl border border-[#FF5146]/40 bg-[#40233D] px-4 py-3 text-center text-sm text-[#FBE9CF]">
           {error}
-        </p>
+        </div>
       )}
 
-      <div
-        className={`absolute inset-x-0 bottom-0 rounded-t-3xl bg-white px-6 pb-6 pt-6 text-center
-          transition-transform duration-300 ease-out ${
-            code ? "translate-y-0" : "translate-y-full"
-          }`}
+      {/* Bottom confirmation panel */}
+      <section
+        className={`absolute inset-x-0 bottom-0 rounded-t-[32px] bg-[#FBE9CF] px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-7 text-[#40233D] shadow-2xl transition-transform duration-300 ease-out ${
+          code ? "translate-y-0" : "translate-y-full"
+        }`}
       >
-        <p className="text-sm font-semibold">
-          Proceed to verify product?
+        <div className="mx-auto mb-5 h-1 w-12 rounded-full bg-[#40233D]/20" />
+
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#FF5146]/15 text-[#FF5146]">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+            <path d="m5 12 4 4L19 6" />
+          </svg>
+        </div>
+
+        <h2 className="mt-4 text-center text-xl font-semibold">
+          QR code detected
+        </h2>
+
+        <p className="mt-2 text-center text-sm leading-6 text-[#40233D]/65">
+          Your product code has been captured. Continue to check its authenticity.
         </p>
 
-        <div className="mt-3 flex justify-center gap-3">
+        <div className="mt-7 grid grid-cols-2 gap-3">
           <button
             onClick={proceedToVerify}
-            className="rounded-full bg-[#2B5CFF] px-7 py-1.5 text-xs font-medium text-white active:scale-95"
+            className="rounded-full bg-[#FF5146] px-5 py-3.5 text-sm font-semibold text-white transition active:scale-95"
           >
-            Yes
+            Verify product
           </button>
 
           <button
             onClick={rescan}
-            className="rounded-full bg-neutral-200 px-5 py-1.5 text-xs font-medium text-neutral-800 active:scale-95"
+            className="rounded-full border border-[#40233D]/25 px-5 py-3.5 text-sm font-semibold text-[#40233D] transition active:scale-95"
           >
-            No, rescan
+            Scan again
           </button>
         </div>
-
-        <div className="mx-auto mt-5 h-1 w-32 rounded-full bg-black" aria-hidden="true" />
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }

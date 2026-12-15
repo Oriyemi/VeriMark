@@ -1,9 +1,20 @@
+
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
+import {
+  Mail,
+  ShieldCheck,
+  CheckCircle2,
+  ArrowRight,
+  LoaderCircle,
+} from "lucide-react";
 import AuthLayout from "@/components/auth/auth-layout";
 import { authClient } from "@/lib/auth-client";
+
+const inputClass =
+  "w-full rounded-xl border border-[#E9D7C2] bg-white px-4 py-3.5 text-sm text-[#40233D] outline-none transition placeholder:text-[#B6A5AD] focus:border-[#FF5146] focus:ring-2 focus:ring-[#FF5146]/10";
 
 export default function ForgetPasswordPage() {
   const [email, setEmail] = useState("");
@@ -20,6 +31,7 @@ export default function ForgetPasswordPage() {
       email,
       redirectTo: "/reset-password",
     });
+
     setLoading(false);
 
     if (error?.status === 429) {
@@ -27,8 +39,6 @@ export default function ForgetPasswordPage() {
       return;
     }
 
-    // Same message whether or not the email has an account, so this form
-    // can't be used to find out which emails are registered.
     setSent(true);
   }
 
@@ -36,39 +46,102 @@ export default function ForgetPasswordPage() {
     <AuthLayout
       footer={
         <>
-          Remembered it?{" "}
-          <Link href="/sign-in" className="font-semibold text-[#315CF5]">
+          Remembered your password?{" "}
+          <Link
+            href="/sign-in"
+            className="font-bold text-[#FF5146] transition hover:text-[#40233D]"
+          >
             Sign in
           </Link>
         </>
       }
     >
       {sent ? (
-        <div className="space-y-4">
-          <h1 className="text-xl font-bold text-[#172033]">Check your email</h1>
-          <p className="text-sm text-[#7B8494]">
-            If an account exists for{" "}
-            <span className="font-semibold text-[#172033]">{email}</span>, we
-            sent a link to reset your password.
-          </p>
+        <div className="space-y-6">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#40233D] text-[#FBE9CF]">
+            <CheckCircle2 size={27} />
+          </div>
+
+          <div>
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF5146]">
+              Password recovery
+            </p>
+
+            <h1 className="text-2xl font-bold tracking-tight text-[#40233D]">
+              Check your email.
+            </h1>
+
+            <p className="mt-3 text-sm leading-6 text-[#806D7A]">
+              If an account exists for{" "}
+              <span className="break-all font-bold text-[#40233D]">
+                {email}
+              </span>
+              , we've sent a link to reset your password.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#E9D7C2] bg-[#FBE9CF]/60 p-4">
+            <div className="flex items-start gap-3">
+              <Mail
+                size={19}
+                className="mt-0.5 shrink-0 text-[#40233D]"
+              />
+              <p className="text-xs leading-5 text-[#806D7A]">
+                Check your inbox and spam folder. Follow the link in the email
+                to choose a new password.
+              </p>
+            </div>
+          </div>
+
+          <Link
+            href="/sign-in"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF5146] py-3.5 text-sm font-bold text-white transition hover:bg-[#E9433B]"
+          >
+            Back to sign in
+            <ArrowRight size={17} />
+          </Link>
         </div>
       ) : (
         <>
-          <h1 className="text-xl font-bold text-[#172033]">
-            Reset your password
-          </h1>
-          <p className="mt-1 text-sm text-[#7B8494]">
-            Enter your email and we&apos;ll send you a reset link.
-          </p>
+          <div className="mb-7">
+            <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#40233D] text-[#FBE9CF]">
+              <Mail size={25} />
+            </div>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF5146]">
+              Account recovery
+            </p>
+
+            <h1 className="text-2xl font-bold tracking-tight text-[#40233D]">
+              Reset your password.
+            </h1>
+
+            <p className="mt-2 text-sm leading-6 text-[#806D7A]">
+              Forgot your password? Enter your email and we'll send you a link
+              to create a new one.
+            </p>
+          </div>
+
+          <div className="mb-6 flex items-start gap-3 rounded-xl border border-[#E9D7C2] bg-[#FBE9CF]/60 p-4">
+            <ShieldCheck
+              size={19}
+              className="mt-0.5 shrink-0 text-[#40233D]"
+            />
+            <p className="text-xs leading-5 text-[#806D7A]">
+              We'll only send a reset link if an account exists for the email
+              address provided.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label
                 htmlFor="email"
-                className="mb-1 block text-xs font-semibold text-[#172033]"
+                className="mb-2 block text-xs font-bold text-[#40233D]"
               >
-                Email
+                Email address
               </label>
+
               <input
                 id="email"
                 type="email"
@@ -77,12 +150,15 @@ export default function ForgetPasswordPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
-                className="w-full rounded-md border border-[#E1E5EC] px-3 py-3 text-sm text-[#172033] outline-none transition placeholder:text-[#9AA3B2] focus:border-[#315CF5]"
+                className={inputClass}
               />
             </div>
 
             {error && (
-              <p role="alert" className="text-sm text-red-600">
+              <p
+                role="alert"
+                className="rounded-lg bg-[#FF5146]/10 p-3 text-sm text-[#C43D35]"
+              >
                 {error}
               </p>
             )}
@@ -90,9 +166,19 @@ export default function ForgetPasswordPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-md bg-[#315CF5] py-3 text-sm font-semibold text-white transition hover:bg-[#2748D6] disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF5146] py-3.5 text-sm font-bold text-white transition hover:bg-[#E9433B] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading ? "Sending..." : "Send reset link"}
+              {loading ? (
+                <>
+                  <LoaderCircle size={17} className="animate-spin" />
+                  Sending reset link...
+                </>
+              ) : (
+                <>
+                  Send reset link
+                  <ArrowRight size={17} />
+                </>
+              )}
             </button>
           </form>
         </>

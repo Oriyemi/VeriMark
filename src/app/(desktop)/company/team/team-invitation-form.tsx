@@ -1,18 +1,29 @@
+
 "use client";
 
 import { useState } from "react";
+import {
+  Mail,
+  Users,
+  Send,
+  LoaderCircle,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
 
 export default function TeamInvitationForm() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"manager" | "employee">("employee");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setLoading(true);
     setMessage("");
+    setSuccess(false);
 
     try {
       const response = await fetch("/api/company/invitations", {
@@ -31,6 +42,7 @@ export default function TeamInvitationForm() {
       }
 
       setMessage("Invitation sent successfully.");
+      setSuccess(true);
       setEmail("");
       setRole("employee");
     } catch {
@@ -41,61 +53,103 @@ export default function TeamInvitationForm() {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-6"
-    >
+    <form onSubmit={handleSubmit} className="space-y-5">
       <div>
-        <h2 className="font-semibold text-[#0F172A]">
-          Invite a team member
-        </h2>
-        <p className="mt-1 text-sm text-[#64748B]">
-          Send an invitation to join your company.
-        </p>
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm font-medium text-[#334155]">
+        <label
+          htmlFor="team-email"
+          className="mb-2 block text-sm font-semibold text-[#40233D]"
+        >
           Email address
         </label>
-        <input
-          type="email"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          placeholder="name@example.com"
-          className="w-full rounded-xl border border-[#E2E8F0] px-4 py-3 text-sm outline-none focus:border-[#64748B]"
-        />
+
+        <div className="relative">
+          <Mail
+            size={17}
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#A18D98]"
+          />
+
+          <input
+            id="team-email"
+            type="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="name@example.com"
+            className="w-full rounded-xl border border-[#E9D7C2] bg-white py-3.5 pl-11 pr-4 text-sm text-[#40233D] outline-none transition placeholder:text-[#B6A5AE] focus:border-[#FF5146] focus:ring-2 focus:ring-[#FF5146]/10"
+          />
+        </div>
       </div>
 
       <div>
-        <label className="mb-2 block text-sm font-medium text-[#334155]">
+        <label
+          htmlFor="team-role"
+          className="mb-2 block text-sm font-semibold text-[#40233D]"
+        >
           Team role
         </label>
-        <select
-          value={role}
-          onChange={(event) =>
-            setRole(event.target.value as "manager" | "employee")
-          }
-          className="w-full rounded-xl border border-[#E2E8F0] px-4 py-3 text-sm outline-none focus:border-[#64748B]"
-        >
-          <option value="employee">Employee</option>
-          <option value="manager">Manager</option>
-        </select>
+
+        <div className="relative">
+          <Users
+            size={17}
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#A18D98]"
+          />
+
+          <select
+            id="team-role"
+            value={role}
+            onChange={(event) =>
+              setRole(event.target.value as "manager" | "employee")
+            }
+            className="w-full appearance-none rounded-xl border border-[#E9D7C2] bg-white py-3.5 pl-11 pr-10 text-sm text-[#40233D] outline-none transition focus:border-[#FF5146] focus:ring-2 focus:ring-[#FF5146]/10"
+          >
+            <option value="employee">Employee</option>
+            <option value="manager">Manager</option>
+          </select>
+
+          <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#806D7A]">
+            ▾
+          </span>
+        </div>
+
+        <p className="mt-2 text-xs leading-5 text-[#A18D98]">
+          Choose the level of access this team member should receive.
+        </p>
       </div>
 
       {message && (
-        <p className="text-sm text-[#334155]" role="status">
-          {message}
-        </p>
+        <div
+          role="status"
+          className={`flex items-start gap-2 rounded-xl p-3.5 text-sm ${
+            success
+              ? "bg-[#E8F0E8] text-[#386342]"
+              : "bg-[#FF5146]/10 text-[#B83C34]"
+          }`}
+        >
+          {success ? (
+            <CheckCircle2 size={17} className="mt-0.5 shrink-0" />
+          ) : (
+            <AlertCircle size={17} className="mt-0.5 shrink-0" />
+          )}
+          <p>{message}</p>
+        </div>
       )}
 
       <button
         type="submit"
         disabled={loading}
-        className="rounded-xl bg-[#0F172A] px-5 py-3 text-sm font-medium text-white disabled:opacity-50"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF5146] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#E9443B] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
       >
-        {loading ? "Sending..." : "Send invitation"}
+        {loading ? (
+          <>
+            <LoaderCircle size={17} className="animate-spin" />
+            Sending...
+          </>
+        ) : (
+          <>
+            <Send size={16} />
+            Send invitation
+          </>
+        )}
       </button>
     </form>
   );

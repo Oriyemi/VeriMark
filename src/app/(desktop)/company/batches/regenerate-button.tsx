@@ -1,8 +1,17 @@
+
 "use client";
 
 import { useState } from "react";
 import Image from "next/image";
 import QRCode from "qrcode";
+import {
+  RefreshCw,
+  Copy,
+  Check,
+  ShieldCheck,
+  AlertTriangle,
+  QrCode,
+} from "lucide-react";
 
 type ProductCredential = {
   id: string;
@@ -20,6 +29,7 @@ export default function RegenerateButton({
   const [error, setError] = useState("");
   const [products, setProducts] = useState<ProductCredential[]>([]);
   const [qrImages, setQrImages] = useState<Record<string, string>>({});
+  const [copied, setCopied] = useState(false);
 
   async function regenerate() {
     const confirmed = window.confirm(
@@ -32,6 +42,7 @@ export default function RegenerateButton({
     setError("");
     setProducts([]);
     setQrImages({});
+    setCopied(false);
 
     try {
       const response = await fetch(
@@ -93,6 +104,7 @@ export default function RegenerateButton({
 
     try {
       await navigator.clipboard.writeText(content);
+      setCopied(true);
       setError("");
     } catch {
       setError(
@@ -107,44 +119,70 @@ export default function RegenerateButton({
         type="button"
         onClick={regenerate}
         disabled={loading}
-        className="rounded-lg border border-[#315CF5] px-3 py-2 text-xs font-semibold text-[#315CF5] hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FF5146] px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-[#E9443B] disabled:cursor-not-allowed disabled:opacity-50"
       >
+        <RefreshCw
+          size={14}
+          className={loading ? "animate-spin" : ""}
+        />
         {loading ? "Regenerating..." : "Regenerate credentials"}
       </button>
 
       {error && (
-        <p className="max-w-72 text-xs text-red-600">{error}</p>
+        <p className="max-w-72 rounded-lg bg-[#FF5146]/10 p-3 text-xs leading-5 text-[#A8322C]">
+          {error}
+        </p>
       )}
 
       {products.length > 0 && (
-        <div className="w-72 space-y-3 rounded-lg border border-[#E2E8F0] bg-white p-3">
-          <p className="text-sm font-semibold text-[#0F172A]">
-            New credentials generated
-          </p>
+        <div className="w-72 space-y-4 rounded-xl border border-[#E9D7C2] bg-[#FFF9EF] p-4 shadow-sm">
+          <div className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FBE9CF] text-[#FF5146]">
+              <ShieldCheck size={17} />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-[#40233D]">
+                New credentials generated
+              </p>
+              <p className="text-xs text-[#806D7A]">
+                {products.length} product credentials
+              </p>
+            </div>
+          </div>
 
-          <p className="text-xs text-amber-700">
-            Save these credentials now. They will not be available again.
-            Previous QR codes and PINs are no longer valid.
-          </p>
+          <div className="rounded-lg border border-[#FF5146]/20 bg-[#FFF1E9] p-3">
+            <div className="flex items-start gap-2">
+              <AlertTriangle
+                size={16}
+                className="mt-0.5 shrink-0 text-[#FF5146]"
+              />
+              <p className="text-xs leading-5 text-[#806D7A]">
+                Save these credentials now. They will not be available
+                again. Previous QR codes and PINs are no longer valid.
+              </p>
+            </div>
+          </div>
 
           <button
             type="button"
             onClick={copyCredentials}
-            className="rounded-lg bg-[#315CF5] px-3 py-2 text-xs font-semibold text-white hover:bg-[#2448CC]"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#40233D] px-3 py-3 text-xs font-semibold text-[#FBE9CF] transition hover:bg-[#57334F]"
           >
-            Copy all credentials
+            {copied ? <Check size={15} /> : <Copy size={15} />}
+            {copied ? "Credentials copied" : "Copy all credentials"}
           </button>
 
-          <div className="max-h-[32rem] space-y-3 overflow-y-auto">
+          <div className="max-h-[32rem] space-y-3 overflow-y-auto pr-1">
             {products.map((product) => (
               <div
                 key={product.id}
-                className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs"
+                className="rounded-lg border border-[#E9D7C2] bg-white p-3 text-xs"
               >
-                <div className="flex flex-col items-center gap-2 border-b border-[#E2E8F0] pb-3">
-                  <p className="font-semibold text-[#0F172A]">
+                <div className="flex flex-col items-center gap-2 border-b border-[#E9D7C2] pb-3">
+                  <div className="flex items-center gap-2 font-semibold text-[#40233D]">
+                    <QrCode size={15} className="text-[#FF5146]" />
                     Product verification QR
-                  </p>
+                  </div>
 
                   {qrImages[product.id] ? (
                     <Image
@@ -156,23 +194,34 @@ export default function RegenerateButton({
                       className="h-40 w-40"
                     />
                   ) : (
-                    <div className="flex h-40 w-40 items-center justify-center rounded-lg bg-white text-[#64748B]">
+                    <div className="flex h-40 w-40 items-center justify-center rounded-lg bg-[#FBE9CF] text-[#806D7A]">
                       Generating QR code...
                     </div>
                   )}
                 </div>
 
-                <p className="mt-3 font-semibold text-[#0F172A]">
-                  {product.serialNumber}
-                </p>
+                <div className="space-y-3 pt-3">
+                  <div>
+                    <p className="text-[#806D7A]">Serial number</p>
+                    <p className="mt-1 break-all font-semibold text-[#40233D]">
+                      {product.serialNumber}
+                    </p>
+                  </div>
 
-                <p className="mt-2 break-all text-[#64748B]">
-                  QR token: {product.qrToken}
-                </p>
+                  <div>
+                    <p className="text-[#806D7A]">QR token</p>
+                    <p className="mt-1 break-all font-mono text-[#806D7A]">
+                      {product.qrToken}
+                    </p>
+                  </div>
 
-                <p className="mt-1 font-semibold text-[#64748B]">
-                  PIN: {product.pin}
-                </p>
+                  <div className="rounded-lg bg-[#FBE9CF] p-3">
+                    <p className="text-[#806D7A]">Concealed PIN</p>
+                    <p className="mt-1 font-mono font-bold tracking-[0.2em] text-[#40233D]">
+                      {product.pin}
+                    </p>
+                  </div>
+                </div>
               </div>
             ))}
           </div>

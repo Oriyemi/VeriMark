@@ -11,6 +11,8 @@ import {
   Package,
   Users,
   ClipboardList,
+  ChevronRight,
+  ShieldCheck,
 } from "lucide-react";
 
 const navigation = [
@@ -27,12 +29,24 @@ export default function AdminSidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="w-full shrink-0 border-b border-[#E9ECF2] bg-white p-4 lg:min-h-[calc(100vh-73px)] lg:w-64 lg:border-b-0 lg:border-r">
-      <p className="mb-4 px-3 text-xs font-semibold uppercase tracking-wider text-[#9AA2B1]">
-        Administration
-      </p>
+    <aside className="w-full shrink-0 bg-[#40233D] p-5 text-[#FBE9CF] lg:min-h-[calc(100vh-73px)] lg:w-64 lg:p-6">
 
-      <nav className="space-y-1">
+      {/* Brand */}
+      <div className="mb-9">
+        <div className="flex items-center gap-2 px-3">
+          <ShieldCheck size={21} className="text-[#FF5146]" />
+          <span className="text-lg font-semibold tracking-tight">
+            VeriMark
+          </span>
+        </div>
+
+        <p className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#FBE9CF]/50">
+          Administration
+        </p>
+      </div>
+
+      {/* Navigation */}
+      <nav className="space-y-2">
         {navigation.map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;
@@ -41,18 +55,39 @@ export default function AdminSidebar() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+              aria-current={active ? "page" : undefined}
+              className={`group flex items-center justify-between rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 ${
                 active
-                  ? "bg-[#EEF2FF] text-[#315CF5]"
-                  : "text-[#657084] hover:bg-[#F4F6FA] hover:text-[#172033]"
+                  ? "bg-[#FF5146] text-white shadow-sm"
+                  : "text-[#FBE9CF]/75 hover:bg-[#FBE9CF]/10 hover:text-[#FBE9CF]"
               }`}
             >
-              <Icon size={18} />
-              {item.label}
+              <span className="flex items-center gap-3">
+                <Icon size={19} strokeWidth={1.8} />
+                {item.label}
+              </span>
+
+              {active && <ChevronRight size={16} />}
             </Link>
           );
         })}
       </nav>
+
+      {/* Admin identity */}
+      <div className="mt-10 rounded-xl border border-[#FBE9CF]/15 bg-[#FBE9CF]/5 p-4">
+        <p className="text-xs font-semibold text-[#FBE9CF]">
+          VeriMark Super Admin
+        </p>
+        <p className="mt-1 text-xs leading-5 text-[#FBE9CF]/55">
+          Platform administration and oversight.
+        </p>
+      </div>
+
+      <div className="mt-8 border-t border-[#FBE9CF]/15 pt-5">
+        <p className="px-3 text-[10px] uppercase tracking-[0.18em] text-[#FBE9CF]/40">
+          Verify · Trust · Trade
+        </p>
+      </div>
     </aside>
   );
 }

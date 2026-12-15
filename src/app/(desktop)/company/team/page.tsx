@@ -5,6 +5,14 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import TeamInvitationForm from "./team-invitation-form";
 import RevokeInvitationButton from "./revoke-invitation-button";
+import {
+  Users,
+  UserPlus,
+  Mail,
+  ShieldCheck,
+  Clock3,
+  CalendarDays,
+} from "lucide-react";
 
 export const instant = false;
 
@@ -73,129 +81,227 @@ export default async function CompanyTeamPage() {
   const isOwner = company.current_role === "owner";
 
   return (
-    <main className="min-h-dvh bg-[#F6F7FB] px-5 py-10 sm:px-8">
+    <main className="min-h-dvh bg-[#FBE9CF] px-4 py-8 font-[Helvetica,Arial,sans-serif] text-[#40233D] sm:px-8 sm:py-12">
       <div className="mx-auto max-w-7xl space-y-8">
-        <header>
-          <p className="text-sm font-medium text-[#64748B]">
-            Company portal
+
+        {/* Page heading */}
+        <header className="rounded-2xl bg-[#40233D] p-6 text-[#FBE9CF] sm:p-9">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#FF9B91]">
+            <Users size={17} />
+            VERIMARK COMPANY PORTAL
+          </div>
+
+          <p className="mt-7 text-sm text-[#E5D4DF]">
+            Company management
           </p>
 
-          <h1 className="mt-2 text-3xl font-bold text-[#0F172A]">
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
             Team management
           </h1>
 
-          <p className="mt-2 text-sm text-[#64748B]">
-            Manage members of {company.registered_name}.
+          <p className="mt-3 max-w-xl text-sm leading-6 text-[#E5D4DF]">
+            Manage the people who have access to {company.registered_name}.
+            Review team roles and keep track of invitations.
           </p>
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            <span className="inline-flex items-center gap-2 rounded-full bg-[#FBE9CF]/10 px-4 py-2 text-xs font-medium text-[#FBE9CF]">
+              <Users size={14} />
+              {membersResult.rows.length} team members
+            </span>
+
+            {isOwner && (
+              <span className="inline-flex items-center gap-2 rounded-full bg-[#FF5146] px-4 py-2 text-xs font-semibold text-white">
+                <ShieldCheck size={14} />
+                Owner access
+              </span>
+            )}
+          </div>
         </header>
 
+        {/* Invite form */}
         {isOwner && (
-          <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6">
-            <h2 className="font-semibold text-[#0F172A]">
-              Invite a team member
-            </h2>
+          <section className="rounded-2xl border border-[#E9D7C2] bg-[#FFF9EF] p-5 sm:p-7">
+            <div className="flex items-start gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FBE9CF] text-[#40233D]">
+                <UserPlus size={21} />
+              </div>
 
-            <p className="mt-1 text-sm text-[#64748B]">
-              Invite an employee or manager to join your company.
-            </p>
+              <div>
+                <h2 className="text-lg font-semibold text-[#40233D]">
+                  Invite a team member
+                </h2>
 
-            <div className="mt-5">
+                <p className="mt-1 text-sm leading-6 text-[#806D7A]">
+                  Invite an employee or manager to join your company.
+                  They will receive an invitation by email.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 border-t border-[#E9D7C2] pt-6">
               <TeamInvitationForm />
             </div>
           </section>
         )}
 
-        <section className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
-          <div className="border-b border-[#E2E8F0] p-6">
-            <h2 className="font-semibold text-[#0F172A]">
-              Company members ({membersResult.rows.length})
-            </h2>
+        {/* Members */}
+        <section className="overflow-hidden rounded-2xl border border-[#E9D7C2] bg-[#FFF9EF]">
+          <div className="flex flex-col justify-between gap-3 border-b border-[#E9D7C2] p-5 sm:flex-row sm:items-center sm:p-6">
+            <div>
+              <h2 className="text-lg font-semibold text-[#40233D]">
+                Company members
+              </h2>
+              <p className="mt-1 text-sm text-[#806D7A]">
+                People currently associated with your company.
+              </p>
+            </div>
+
+            <span className="w-fit rounded-full bg-[#FBE9CF] px-3 py-1.5 text-xs font-semibold text-[#40233D]">
+              {membersResult.rows.length} members
+            </span>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-[#F8FAFC] text-[#64748B]">
-                <tr>
-                  <th className="px-6 py-4 font-medium">Member</th>
-                  <th className="px-6 py-4 font-medium">Role</th>
-                  <th className="px-6 py-4 font-medium">Status</th>
-                  <th className="px-6 py-4 font-medium">Joined</th>
-                </tr>
-              </thead>
-
-              <tbody className="divide-y divide-[#E2E8F0]">
-                {membersResult.rows.map((member) => (
-                  <tr key={member.id}>
-                    <td className="px-6 py-4">
-                      <p className="font-medium text-[#0F172A]">
-                        {member.name || "Unnamed member"}
-                      </p>
-                      <p className="mt-1 text-xs text-[#64748B]">
-                        {member.email}
-                      </p>
-                    </td>
-
-                    <td className="px-6 py-4 capitalize text-[#334155]">
-                      {member.role}
-                    </td>
-
-                    <td className="px-6 py-4">
-                      <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium capitalize text-emerald-700">
-                        {member.status}
-                      </span>
-                    </td>
-
-                    <td className="px-6 py-4 text-[#64748B]">
-                      {new Date(member.joined_at).toLocaleDateString()}
-                    </td>
-                  </tr>
-                ))}
-
-                {membersResult.rows.length === 0 && (
+          {membersResult.rows.length === 0 ? (
+            <div className="px-5 py-12 text-center">
+              <Users size={28} className="mx-auto text-[#A18D98]" />
+              <p className="mt-3 font-semibold text-[#40233D]">
+                No team members found
+              </p>
+              <p className="mt-1 text-sm text-[#806D7A]">
+                Your company team members will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[650px] text-left text-sm">
+                <thead className="bg-[#FBE9CF]/60 text-[#806D7A]">
                   <tr>
-                    <td
-                      colSpan={4}
-                      className="px-6 py-8 text-center text-[#64748B]"
-                    >
-                      No team members found.
-                    </td>
+                    <th className="px-6 py-4 font-semibold">Member</th>
+                    <th className="px-6 py-4 font-semibold">Role</th>
+                    <th className="px-6 py-4 font-semibold">Status</th>
+                    <th className="px-6 py-4 font-semibold">Joined</th>
                   </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+
+                <tbody className="divide-y divide-[#E9D7C2]">
+                  {membersResult.rows.map((member) => (
+                    <tr key={member.id} className="transition hover:bg-[#FBE9CF]/30">
+                      <td className="px-6 py-5">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#40233D] text-sm font-semibold text-[#FBE9CF]">
+                            {(member.name || member.email || "?")
+                              .charAt(0)
+                              .toUpperCase()}
+                          </div>
+
+                          <div>
+                            <p className="font-semibold text-[#40233D]">
+                              {member.name || "Unnamed member"}
+                            </p>
+                            <p className="mt-1 text-xs text-[#806D7A]">
+                              {member.email}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="px-6 py-5">
+                        <span className="rounded-lg bg-[#FBE9CF] px-3 py-1.5 text-xs font-semibold capitalize text-[#40233D]">
+                          {member.role}
+                        </span>
+                      </td>
+
+                      <td className="px-6 py-5">
+                        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${
+                          member.status === "active"
+                            ? "bg-[#E8F0E8] text-[#386342]"
+                            : "bg-[#FF5146]/10 text-[#B83C34]"
+                        }`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${
+                            member.status === "active"
+                              ? "bg-[#53865D]"
+                              : "bg-[#FF5146]"
+                          }`} />
+                          {member.status}
+                        </span>
+                      </td>
+
+                      <td className="px-6 py-5 text-[#806D7A]">
+                        <span className="inline-flex items-center gap-2">
+                          <CalendarDays size={14} />
+                          {new Date(member.joined_at).toLocaleDateString("en-NG")}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
 
+        {/* Pending invitations */}
         {isOwner && (
-          <section className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
-            <div className="border-b border-[#E2E8F0] p-6">
-              <h2 className="font-semibold text-[#0F172A]">
-                Pending invitations ({invitationsResult.rows.length})
-              </h2>
+          <section className="overflow-hidden rounded-2xl border border-[#E9D7C2] bg-[#FFF9EF]">
+            <div className="flex flex-col justify-between gap-3 border-b border-[#E9D7C2] p-5 sm:flex-row sm:items-center sm:p-6">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FBE9CF] text-[#40233D]">
+                  <Mail size={19} />
+                </div>
+
+                <div>
+                  <h2 className="text-lg font-semibold text-[#40233D]">
+                    Pending invitations
+                  </h2>
+                  <p className="mt-1 text-sm text-[#806D7A]">
+                    Invitations waiting to be accepted.
+                  </p>
+                </div>
+              </div>
+
+              <span className="w-fit rounded-full bg-[#FBE9CF] px-3 py-1.5 text-xs font-semibold text-[#40233D]">
+                {invitationsResult.rows.length} pending
+              </span>
             </div>
 
             {invitationsResult.rows.length === 0 ? (
-              <p className="p-6 text-sm text-[#64748B]">
-                There are no pending invitations.
-              </p>
+              <div className="px-5 py-12 text-center">
+                <Clock3 size={27} className="mx-auto text-[#A18D98]" />
+                <p className="mt-3 font-semibold text-[#40233D]">
+                  No pending invitations
+                </p>
+                <p className="mt-1 text-sm text-[#806D7A]">
+                  Invitations you send will appear here.
+                </p>
+              </div>
             ) : (
-              <div className="divide-y divide-[#E2E8F0]">
+              <div className="divide-y divide-[#E9D7C2]">
                 {invitationsResult.rows.map((invitation) => (
                   <div
                     key={invitation.id}
-                    className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
                   >
-                    <div>
-                      <p className="font-medium text-[#0F172A]">
-                        {invitation.email}
-                      </p>
+                    <div className="flex items-start gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FBE9CF] text-[#40233D]">
+                        <Mail size={17} />
+                      </div>
 
-                      <p className="mt-1 text-sm capitalize text-[#64748B]">
-                        {invitation.role} · Expires{" "}
-                        {new Date(
-                          invitation.expires_at,
-                        ).toLocaleDateString()}
-                      </p>
+                      <div>
+                        <p className="break-all font-semibold text-[#40233D]">
+                          {invitation.email}
+                        </p>
+
+                        <p className="mt-1 text-sm capitalize text-[#806D7A]">
+                          {invitation.role}
+                        </p>
+
+                        <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-[#A18D98]">
+                          <Clock3 size={13} />
+                          Expires{" "}
+                          {new Date(invitation.expires_at).toLocaleDateString("en-NG")}
+                        </p>
+                      </div>
                     </div>
 
                     <RevokeInvitationButton
@@ -209,7 +315,7 @@ export default async function CompanyTeamPage() {
         )}
 
         {!isOwner && (
-          <p className="text-sm text-[#64748B]">
+          <p className="rounded-xl border border-[#E9D7C2] bg-[#FFF9EF] p-4 text-sm leading-6 text-[#806D7A]">
             Only company owners can send or revoke team invitations.
           </p>
         )}

@@ -1,14 +1,26 @@
 
 export const emailTheme = {
-  primary: "#315CF5",
-  background: "#F5F6FA",
+  primary: "#40233D",
+  accent: "#FF5146",
+  background: "#FBE9CF",
+  surface: "#FFF9EF",
   white: "#FFFFFF",
-  text: "#111827",
-  muted: "#64748B",
-  border: "#E5E7EB",
-  success: "#16A34A",
-  danger: "#DC2626",
+  text: "#40233D",
+  muted: "#806D7A",
+  subtle: "#A18D98",
+  border: "#E9D7C2",
+  success: "#40233D",
+  danger: "#FF5146",
 };
 
 export const emailFont =
-  "Arial, Helvetica, sans-serif";
+  "Helvetica, Arial, sans-serif";
+
+export const emailDisplayFont =
+  "Georgia, 'Times New Roman', serif";
+
+export const emailBrand = {
+  name: "VeriMark",
+  sender: "VeriMark Administration",
+  tagline: "Trust what you buy.",
+};

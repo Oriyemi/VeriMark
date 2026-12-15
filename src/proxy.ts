@@ -12,11 +12,12 @@ const PUBLIC_DESKTOP = [
   ...AUTH_PAGES,
   "/forget-password",
   "/reset-password",
-   "/admin",
+  "/admin",
   "/admin/sign-in",
   "/company/dashboard",
   "/company/apply",
   "/company/accept-invitation",
+  "/retail/register",
 ];
 
 // Pages that only exist for mobile users.
@@ -33,29 +34,35 @@ const MOBILE_ONLY = [
 const DESKTOP_ONLY = ["/company", "/admin"];
 
 function matches(pathname: string, list: string[]) {
-  return list.some((p) =>
-    p === "/"
+  return list.some((path) =>
+    path === "/"
       ? pathname === "/"
-      : pathname === p || pathname.startsWith(p + "/")
+      : pathname === path || pathname.startsWith(path + "/")
   );
 }
 
 function isMobile(request: NextRequest) {
   const hint = request.headers.get("sec-ch-ua-mobile");
+
   if (hint === "?1") return true;
   if (hint === "?0") return false;
 
-  const ua = request.headers.get("user-agent") ?? "";
-  return /Android|iPhone|iPod|Mobile|Opera Mini|IEMobile/i.test(ua);
+  const userAgent = request.headers.get("user-agent") ?? "";
+
+  return /Android|iPhone|iPod|Mobile|Opera Mini|IEMobile/i.test(
+    userAgent
+  );
 }
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const mobile = isMobile(request);
 
-  // This only checks for a session cookie. Actual authentication and
-  // authorization are validated by the relevant server pages/layouts.
+  // This checks for a session cookie only.
+  // Actual authentication and authorization are validated
+  // by the relevant server pages and API routes.
   const hasSession = Boolean(getSessionCookie(request));
+
   const onboarded =
     request.cookies.get(ONBOARDED_COOKIE)?.value === "1";
 
@@ -64,8 +71,13 @@ export function proxy(request: NextRequest) {
 
   // ---------- MOBILE ----------
   if (mobile) {
-    if (matches(pathname, DESKTOP_ONLY)) return go("/");
-    if (pathname === "/onboarding" && onboarded) return go("/scan");
+    if (matches(pathname, DESKTOP_ONLY)) {
+      return go("/");
+    }
+
+    if (pathname === "/onboarding" && onboarded) {
+      return go("/scan");
+    }
 
     return NextResponse.next();
   }
@@ -79,11 +91,30 @@ export function proxy(request: NextRequest) {
     return go(hasSession ? DESKTOP_HOME : "/sign-up");
   }
 
-  // Signed-in users do not need normal sign-in or sign-up pages.
-  if (isAuthPage && hasSession) return go(DESKTOP_HOME);
+  // Signed-in users visiting sign-in or sign-up:
+  // Preserve valid internal callback URLs.
+  if (isAuthPage && hasSession) {
+    const callbackURL =
+      request.nextUrl.searchParams.get("callbackURL");
 
-  // Signed-out users may access public pages. Protected pages perform
-  // their own authentication and authorization checks.
+    if (
+      callbackURL &&
+      callbackURL.startsWith("/") &&
+      !callbackURL.startsWith("//") &&
+      !callbackURL.includes("\\")
+    ) {
+      const destination = new URL(callbackURL, request.url);
+
+      if (destination.origin === request.nextUrl.origin) {
+        return NextResponse.redirect(destination);
+      }
+    }
+
+    return go(DESKTOP_HOME);
+  }
+
+  // Signed-out users may access public pages.
+  // Protected pages perform their own authentication checks.
   if (!hasSession && !PUBLIC_DESKTOP.includes(pathname)) {
     return go("/sign-up");
   }

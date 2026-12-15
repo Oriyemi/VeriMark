@@ -1,8 +1,16 @@
+
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Fraunces } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+// Fallback only: used wherever APOC Revelations IT isn't available
+const fallbackDisplay = Fraunces({
+  subsets: ["latin"],
+  style: ["italic"],
+  weight: ["900"],
+  variable: "--font-fallback-display",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "VeriMark",
@@ -10,15 +18,21 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2B5CFF",
+  themeColor: "#40233D",
   width: "device-width",
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html lang="en" className={inter.variable}>
-      <body className="bg-neutral-200 font-sans antialiased">{children}</body>
+    <html lang="en" className={fallbackDisplay.variable}>
+      <body className="bg-plum font-sans text-cream antialiased">
+        {children}
+      </body>
     </html>
   );
 }

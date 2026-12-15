@@ -18,7 +18,7 @@ export function GoogleButton() {
       type="button"
       onClick={handleClick}
       disabled={loading}
-      className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-neutral-300 bg-white text-sm font-medium text-[#0F172A] transition hover:bg-neutral-50 active:scale-[0.98] disabled:opacity-60"
+      className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-plum/60 bg-cream text-sm font-medium text-plum transition hover:bg-plum/10 active:scale-[0.98] disabled:opacity-60"
     >
       <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
         <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/>

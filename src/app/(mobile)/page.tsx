@@ -1,36 +1,30 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import SplashScreen from "@/components/splash-screen";
 
-const ONBOARDED_KEY = "verimark_onboarded";
+const ONBOARDED_COOKIE = "verimark_onboarded";
 
 export default function SplashPage() {
   const router = useRouter();
-  const [showSplash, setShowSplash] = useState(false);
 
   const goNext = () => {
-    let onboarded = false;
-    try {
-      onboarded = localStorage.getItem(ONBOARDED_KEY) === "true";
-    } catch {
-      // storage unavailable: treat as first visit
-    }
+    const onboarded = document.cookie
+      .split("; ")
+      .some((cookie) => cookie === `${ONBOARDED_COOKIE}=1`);
+
     router.replace(onboarded ? "/scan" : "/onboarding");
   };
 
   useEffect(() => {
-  const isDesktop = window.matchMedia("(min-width: 768px)").matches;
+    const isDesktop = window.matchMedia("(min-width: 768px)").matches;
 
-  if (isDesktop) {
-    router.replace("/sign-in");
-  } else {
-    setShowSplash(true);
-  }
-}, [router]);
-
-  if (!showSplash) return null;
+    if (isDesktop) {
+      router.replace("/sign-in");
+    }
+  }, [router]);
 
   return <SplashScreen finishLoading={goNext} />;
 }

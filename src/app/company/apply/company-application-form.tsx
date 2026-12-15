@@ -2,6 +2,8 @@
 "use client";
 
 import { useState } from "react";
+import type { FormEvent } from "react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 
 export default function CompanyApplicationForm({
   defaultName,
@@ -14,14 +16,16 @@ export default function CompanyApplicationForm({
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    const form = event.currentTarget;
 
     setLoading(true);
     setMessage("");
     setSuccess(false);
 
-    const formData = new FormData(event.currentTarget);
+    const formData = new FormData(form);
 
     const payload = {
       registeredName: formData.get("registeredName"),
@@ -50,7 +54,7 @@ export default function CompanyApplicationForm({
 
       setSuccess(true);
       setMessage(result.message);
-      event.currentTarget.reset();
+      form.reset();
     } catch {
       setMessage("A network error occurred. Please try again.");
     } finally {
@@ -58,52 +62,66 @@ export default function CompanyApplicationForm({
     }
   }
 
+  const inputClass =
+    "w-full rounded-xl border border-[#E5D5C5] bg-[#FFFCF6] px-4 py-3.5 text-sm text-[#40233D] outline-none transition placeholder:text-[#AD9B9F] focus:border-[#FF5146] focus:ring-2 focus:ring-[#FF5146]/10";
+
+  const labelClass =
+    "mb-2 block text-sm font-semibold text-[#40233D]";
+
   return (
-    <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-      <p className="text-sm text-slate-500">
-        Complete the required information below.
-      </p>
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="border-b border-[#E9D9C8] pb-5">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#FF5146]">
+          Application details
+        </p>
+        <p className="mt-2 text-sm leading-6 text-[#806D7A]">
+          Complete the required information below. Make sure your details
+          match your official company registration documents.
+        </p>
+      </div>
 
       <div>
-        <label htmlFor="registeredName" className="mb-2 block text-sm font-medium text-slate-700">
-          Registered company name
+        <label htmlFor="registeredName" className={labelClass}>
+          Registered company name <span className="text-[#FF5146]">*</span>
         </label>
         <input
           id="registeredName"
           name="registeredName"
           required
           maxLength={255}
-          className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-600"
+          className={inputClass}
           placeholder="Your registered business name"
         />
       </div>
 
       <div>
-        <label htmlFor="registrationNumber" className="mb-2 block text-sm font-medium text-slate-700">
-          CAC registration number
+        <label htmlFor="registrationNumber" className={labelClass}>
+          CAC registration number <span className="text-[#FF5146]">*</span>
         </label>
         <input
           id="registrationNumber"
           name="registrationNumber"
           required
           maxLength={100}
-          className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-600"
+          className={inputClass}
           placeholder="Enter your CAC registration number"
         />
       </div>
 
       <div>
-        <label htmlFor="industry" className="mb-2 block text-sm font-medium text-slate-700">
-          Industry
+        <label htmlFor="industry" className={labelClass}>
+          Industry <span className="text-[#FF5146]">*</span>
         </label>
         <select
           id="industry"
           name="industry"
           required
           defaultValue=""
-          className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none focus:border-blue-600"
+          className={`${inputClass} appearance-none`}
         >
-          <option value="" disabled>Select your industry</option>
+          <option value="" disabled>
+            Select your industry
+          </option>
           <option value="Agriculture">Agriculture</option>
           <option value="Food and beverages">Food and beverages</option>
           <option value="Manufacturing">Manufacturing</option>
@@ -115,72 +133,90 @@ export default function CompanyApplicationForm({
         </select>
       </div>
 
-      <div>
-        <label htmlFor="contactName" className="mb-2 block text-sm font-medium text-slate-700">
-          Contact person's full name
-        </label>
-        <input
-          id="contactName"
-          name="contactName"
-          required
-          maxLength={255}
-          defaultValue={defaultName}
-          className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-600"
-        />
-      </div>
-
-      <div>
-        <label htmlFor="contactEmail" className="mb-2 block text-sm font-medium text-slate-700">
-          Company email address
-        </label>
-        <input
-          id="contactEmail"
-          name="contactEmail"
-          type="email"
-          required
-          maxLength={255}
-          defaultValue={defaultEmail}
-          className="w-full rounded-lg border border-slate-300 bg-slate-50 px-4 py-3 outline-none"
-        />
-        <p className="mt-1 text-xs text-slate-500">
-          This must match your verified VeriMark account email.
+      <div className="border-t border-[#E9D9C8] pt-6">
+        <p className="mb-5 text-xs font-bold uppercase tracking-[0.16em] text-[#FF5146]">
+          Contact information
         </p>
-      </div>
 
-      <div>
-        <label htmlFor="phone" className="mb-2 block text-sm font-medium text-slate-700">
-          Phone number
-        </label>
-        <input
-          id="phone"
-          name="phone"
-          type="tel"
-          maxLength={30}
-          className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-600"
-          placeholder="Enter your phone number"
-        />
+        <div className="space-y-6">
+          <div>
+            <label htmlFor="contactName" className={labelClass}>
+              Contact person's full name <span className="text-[#FF5146]">*</span>
+            </label>
+            <input
+              id="contactName"
+              name="contactName"
+              required
+              maxLength={255}
+              defaultValue={defaultName}
+              className={inputClass}
+              placeholder="Full name"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="contactEmail" className={labelClass}>
+              Company email address <span className="text-[#FF5146]">*</span>
+            </label>
+            <input
+              id="contactEmail"
+              name="contactEmail"
+              type="email"
+              required
+              maxLength={255}
+              defaultValue={defaultEmail}
+              className={`${inputClass} bg-[#F4EADD]`}
+            />
+            <p className="mt-2 text-xs leading-5 text-[#806D7A]">
+              This must match your verified VeriMark account email.
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="phone" className={labelClass}>
+              Phone number
+            </label>
+            <input
+              id="phone"
+              name="phone"
+              type="tel"
+              maxLength={30}
+              className={inputClass}
+              placeholder="Enter your phone number"
+            />
+          </div>
+        </div>
       </div>
 
       {message && (
-        <p
+        <div
           role="alert"
-          className={`rounded-lg p-3 text-sm ${
+          className={`flex items-start gap-3 rounded-xl p-4 text-sm leading-6 ${
             success
-              ? "bg-green-50 text-green-700"
-              : "bg-red-50 text-red-700"
+              ? "border border-[#B8D8C0] bg-[#EDF7EF] text-[#28613B]"
+              : "border border-[#F2C5BD] bg-[#FFF0EC] text-[#A33B32]"
           }`}
         >
-          {message}
-        </p>
+          {success && <CheckCircle2 size={19} className="mt-0.5 shrink-0" />}
+          <p>{message}</p>
+        </div>
       )}
 
-      <button
-        type="submit"
-        disabled={loading}
-        className="w-full rounded-lg bg-slate-900 px-5 py-3 font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {loading ? "Submitting..." : "Submit application"}
-      </button>
+      <div className="border-t border-[#E9D9C8] pt-6">
+        <button
+          type="submit"
+          disabled={loading}
+          className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#FF5146] px-5 py-4 text-sm font-bold text-white transition hover:bg-[#E9443B] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {loading ? "Submitting application..." : "Submit application"}
+          {!loading && <ArrowRight size={18} />}
+        </button>
+
+        <p className="mt-4 text-center text-xs leading-5 text-[#806D7A]">
+          By submitting, you confirm that the information provided is
+          accurate and complete.
+        </p>
+      </div>
     </form>
   );
 }
