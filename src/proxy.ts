@@ -2,9 +2,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 
-const DESKTOP_HOME = "/company/dashboard";
-const ONBOARDED_COOKIE = "verimark_onboarded";
-
 const AUTH_PAGES = ["/sign-up", "/sign-in"];
 
 const PUBLIC_DESKTOP = [
@@ -33,8 +30,9 @@ const DESKTOP_ONLY = [
 ];
 
 function matches(pathname: string, list: string[]) {
-  return list.some((path) =>
-    pathname === path || pathname.startsWith(path + "/")
+  return list.some(
+    (path) =>
+      pathname === path || pathname.startsWith(path + "/")
   );
 }
 
@@ -51,35 +49,48 @@ function isMobile(request: NextRequest) {
   );
 }
 
+function isSafeInternalPath(path: string | null) {
+  return Boolean(
+    path &&
+      path.startsWith("/") &&
+      !path.startsWith("//") &&
+      !path.includes("\\")
+  );
+}
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
   const mobile = isMobile(request);
-
   const hasSession = Boolean(getSessionCookie(request));
-
-  const onboarded =
-    request.cookies.get(ONBOARDED_COOKIE)?.value === "1";
 
   const go = (path: string) =>
     NextResponse.redirect(new URL(path, request.url));
 
+  // Send authenticated users away from sign-in and sign-up.
+  if (AUTH_PAGES.includes(pathname) && hasSession) {
+    const callbackURL =
+      request.nextUrl.searchParams.get("callbackURL");
+
+    if (isSafeInternalPath(callbackURL)) {
+      const destination = new URL(callbackURL!, request.url);
+
+      if (destination.origin === request.nextUrl.origin) {
+        return NextResponse.redirect(destination);
+      }
+    }
+
+    return go("/post-auth");
+  }
+
   // MOBILE
   if (mobile) {
+    // Keep company, retail and admin dashboards desktop-only.
     if (matches(pathname, DESKTOP_ONLY)) {
       return go("/");
     }
 
-    // Show the mobile splash screen at the root URL.
-    if (pathname === "/") {
-      return NextResponse.rewrite(
-        new URL("/start", request.url)
-      );
-    }
-
-    if (pathname === "/onboarding" && onboarded) {
-      return go("/scan");
-    }
-
+    // Keep mobile-only routes unavailable on desktop.
     return NextResponse.next();
   }
 
@@ -88,28 +99,7 @@ export function proxy(request: NextRequest) {
     return go("/");
   }
 
-  const isAuthPage = AUTH_PAGES.includes(pathname);
-
-  if (isAuthPage && hasSession) {
-    const callbackURL =
-      request.nextUrl.searchParams.get("callbackURL");
-
-    if (
-      callbackURL &&
-      callbackURL.startsWith("/") &&
-      !callbackURL.startsWith("//") &&
-      !callbackURL.includes("\\")
-    ) {
-      const destination = new URL(callbackURL, request.url);
-
-      if (destination.origin === request.nextUrl.origin) {
-        return NextResponse.redirect(destination);
-      }
-    }
-
-    return go(DESKTOP_HOME);
-  }
-
+  // Public pages remain accessible without signing in.
   if (
     pathname === "/" ||
     matches(pathname, PUBLIC_DESKTOP)
@@ -117,8 +107,11 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Protect all other desktop routes.
   if (!hasSession) {
-    return go("/sign-in");
+    return go(
+      `/sign-in?callbackURL=${encodeURIComponent(pathname)}`
+    );
   }
 
   return NextResponse.next();

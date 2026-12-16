@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -8,8 +9,23 @@ export function GoogleButton() {
 
   const handleClick = async () => {
     setLoading(true);
-    // "/" lets the proxy decide: desktop goes to the dashboard, mobile follows the mobile flow
-    await authClient.signIn.social({ provider: "google", callbackURL: "/" });
+
+    const params = new URLSearchParams(window.location.search);
+    const requestedCallback = params.get("callbackURL");
+
+    const callbackURL =
+      requestedCallback &&
+      requestedCallback.startsWith("/") &&
+      !requestedCallback.startsWith("//") &&
+      !requestedCallback.includes("\\")
+        ? requestedCallback
+        : "/post-auth";
+
+    await authClient.signIn.social({
+      provider: "google",
+      callbackURL,
+    });
+
     setLoading(false);
   };
 

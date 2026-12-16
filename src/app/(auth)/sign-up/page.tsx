@@ -31,7 +31,7 @@ function getCallbackURL() {
     return callbackURL;
   }
 
-  return "/";
+  return "/post-auth";
 }
 
 export default function SignUpPage() {

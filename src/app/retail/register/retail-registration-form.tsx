@@ -50,7 +50,7 @@ export default function RetailRegistrationForm({
       setSuccess(true);
       setMessage(result.message || "Your store was registered successfully.");
 
-      router.push("/retail/pos");
+      router.push("/post-auth");
       router.refresh();
     } catch {
       setMessage("A network error occurred. Please try again.");
