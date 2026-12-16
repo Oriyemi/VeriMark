@@ -15,6 +15,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
+export const instant = false;
 export default async function CompanyBatchesPage() {
   const session = await auth.api.getSession({
     headers: await headers(),

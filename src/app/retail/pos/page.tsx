@@ -5,7 +5,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import RetailPOS from "./retail-pos";
 
-// export const dynamic = "force-dynamic";
+export const instant = false;
 
 export default async function RetailPOSPage() {
   const session = await auth.api.getSession({

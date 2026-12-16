@@ -43,13 +43,111 @@ export async function GET(request: NextRequest) {
 
     const barcode = request.nextUrl.searchParams.get("barcode")?.trim();
 
-    if (!barcode) {
+    if (!barcode || barcode.length > 100) {
       return NextResponse.json(
-        { message: "A barcode is required." },
+        { message: "A valid barcode is required." },
         { status: 400 }
       );
     }
 
+    // First, check whether this is an individual VeriMark product.
+    const manufacturerResult = await db.query(
+      `SELECT
+         pu.id AS product_unit_id,
+         pu.retail_barcode AS barcode,
+         pu.serial_number,
+         pu.status AS unit_status,
+         b.product_name,
+         b.product_category,
+         b.status AS batch_status,
+         c.registered_name AS manufacturer
+       FROM product_units pu
+       JOIN batches b ON b.id = pu.batch_id
+       JOIN companies c ON c.id = b.company_id
+       WHERE pu.retail_barcode = $1
+       LIMIT 1`,
+      [barcode]
+    );
+
+    if (manufacturerResult.rows[0]) {
+      const unit = manufacturerResult.rows[0];
+
+      if (
+        unit.unit_status !== "active" ||
+        unit.batch_status !== "active"
+      ) {
+        return NextResponse.json(
+          { message: "This manufactured product is not available for sale." },
+          { status: 409 }
+        );
+      }
+
+      const existingSale = await db.query(
+        `SELECT 1
+         FROM retail_sale_items rsi
+         JOIN retail_sales rs ON rs.id = rsi.sale_id
+         WHERE rsi.product_unit_id = $1
+           AND rs.status = 'completed'
+         LIMIT 1`,
+        [unit.product_unit_id]
+      );
+
+      if (existingSale.rows.length > 0) {
+        return NextResponse.json(
+          { message: "This physical product has already been sold." },
+          { status: 409 }
+        );
+      }
+
+      const catalogueResult = await db.query(
+        `SELECT id, barcode, product_name, unit_price
+         FROM retail_products
+         WHERE store_id = $1
+           AND barcode = $2
+           AND status = 'active'
+         LIMIT 1`,
+        [store.id, barcode]
+      );
+
+      if (!catalogueResult.rows[0]) {
+        return NextResponse.json(
+          {
+            code: "MANUFACTURER_PRICE_REQUIRED",
+            message: "Genuine VeriMark product recognised. Set your store's selling price to continue.",
+            manufacturerProduct: {
+              barcode: unit.barcode,
+              product_name: unit.product_name,
+              product_category: unit.product_category,
+              manufacturer: unit.manufacturer,
+              serial_number: unit.serial_number,
+            },
+          },
+          { status: 409 }
+        );
+      }
+
+      return NextResponse.json({
+        product: {
+          ...catalogueResult.rows[0],
+          product_unit_id: unit.product_unit_id,
+          product_type: "manufacturer",
+          manufacturer: unit.manufacturer,
+        },
+      });
+    }
+
+    // A VMR barcode must never be registered as an ordinary product
+    // if it does not correspond to a genuine product unit.
+    if (barcode.startsWith("VMR-")) {
+      return NextResponse.json(
+        {
+          message: "This VeriMark barcode could not be verified. Do not register it manually.",
+        },
+        { status: 404 }
+      );
+    }
+
+    // Ordinary retailer catalogue product.
     const result = await db.query(
       `SELECT id, barcode, product_name, unit_price
        FROM retail_products
@@ -67,9 +165,16 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    return NextResponse.json({ product: result.rows[0] });
+    return NextResponse.json({
+      product: {
+        ...result.rows[0],
+        product_unit_id: null,
+        product_type: "retailer",
+      },
+    });
   } catch (error) {
     console.error("Retail product lookup error:", error);
+
     return NextResponse.json(
       { message: "Unable to look up this product." },
       { status: 500 }
@@ -103,8 +208,12 @@ export async function POST(request: NextRequest) {
 
     const barcode =
       typeof body.barcode === "string" ? body.barcode.trim() : "";
+
     const productName =
-      typeof body.productName === "string" ? body.productName.trim() : "";
+      typeof body.productName === "string"
+        ? body.productName.trim()
+        : "";
+
     const unitPrice = Number(body.unitPrice);
 
     if (
@@ -120,6 +229,55 @@ export async function POST(request: NextRequest) {
         { message: "Enter a valid barcode, product name and price." },
         { status: 400 }
       );
+    }
+
+    // If this is a manufacturer barcode, verify it before
+    // allowing the retailer to set a price.
+    let productUnitId: string | null = null;
+
+    if (barcode.startsWith("VMR-")) {
+      const unitResult = await db.query(
+        `SELECT
+           pu.id,
+           pu.status AS unit_status,
+           b.status AS batch_status,
+           b.product_name
+         FROM product_units pu
+         JOIN batches b ON b.id = pu.batch_id
+         WHERE pu.retail_barcode = $1
+         LIMIT 1`,
+        [barcode]
+      );
+
+      const unit = unitResult.rows[0];
+
+      if (!unit) {
+        return NextResponse.json(
+          { message: "This VeriMark barcode is not recognised." },
+          { status: 404 }
+        );
+      }
+
+      if (
+        unit.unit_status !== "active" ||
+        unit.batch_status !== "active"
+      ) {
+        return NextResponse.json(
+          { message: "This product is not available for retail sale." },
+          { status: 409 }
+        );
+      }
+
+      productUnitId = unit.id;
+
+      // Use the manufacturer's registered product name.
+      // Do not allow a retailer to rename a manufacturer's product.
+      if (productName !== unit.product_name) {
+        return NextResponse.json(
+          { message: "The product name must match the manufacturer's registered name." },
+          { status: 400 }
+        );
+      }
     }
 
     const result = await db.query(
@@ -145,13 +303,18 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       {
-        message: "Product saved successfully.",
-        product: result.rows[0],
+        message: "Product price saved successfully.",
+        product: {
+          ...result.rows[0],
+          product_unit_id: productUnitId,
+          product_type: productUnitId ? "manufacturer" : "retailer",
+        },
       },
       { status: 201 }
     );
   } catch (error) {
     console.error("Retail product save error:", error);
+
     return NextResponse.json(
       { message: "Unable to save this product." },
       { status: 500 }

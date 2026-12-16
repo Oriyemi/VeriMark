@@ -2,9 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  BrowserMultiFormatReader,
-} from "@zxing/browser";
+import { BrowserMultiFormatReader } from "@zxing/browser";
 import {
   ScanBarcode,
   Plus,
@@ -22,10 +20,14 @@ type Product = {
   barcode: string;
   product_name: string;
   unit_price: number | string;
+  product_unit_id?: string | null;
+  product_type?: "manufacturer" | "retailer";
+  manufacturer?: string;
 };
 
 type CartItem = Product & {
   quantity: number;
+  cartKey: string;
 };
 
 type Sale = {
@@ -63,27 +65,68 @@ export default function RetailPOS({
 
   const videoRef = useRef<HTMLVideoElement>(null);
 
+  const isManufacturerBarcode = barcode.trim().toUpperCase().startsWith("VMR-");
+
   const total = cart.reduce(
     (sum, item) => sum + Number(item.unit_price) * item.quantity,
     0
   );
 
   function addToCart(product: Product) {
+    const isManufacturerUnit =
+      product.product_type === "manufacturer" ||
+      Boolean(product.product_unit_id);
+
     setCart((current) => {
-      const existing = current.find((item) => item.id === product.id);
+      // Each manufacturer product unit represents one physical item.
+      // Never combine separate manufacturer units into one cart line.
+      if (isManufacturerUnit) {
+        const alreadyAdded = current.some(
+          (item) =>
+            item.product_unit_id &&
+            item.product_unit_id === product.product_unit_id
+        );
+
+        if (alreadyAdded) {
+          setMessage("This physical product is already in the cart.");
+          return current;
+        }
+
+        return [
+          ...current,
+          {
+            ...product,
+            quantity: 1,
+            cartKey: `${product.id}:${product.product_unit_id}`,
+          },
+        ];
+      }
+
+      // Ordinary retailer products can have their quantities combined.
+      const existing = current.find(
+        (item) =>
+          !item.product_unit_id &&
+          item.id === product.id
+      );
 
       if (existing) {
         return current.map((item) =>
-          item.id === product.id
+          item.cartKey === existing.cartKey
             ? { ...item, quantity: item.quantity + 1 }
             : item
         );
       }
 
-      return [...current, { ...product, quantity: 1 }];
+      return [
+        ...current,
+        {
+          ...product,
+          quantity: 1,
+          cartKey: product.id,
+        },
+      ];
     });
 
-    setMessage(`${product.product_name} added to cart.`);
     setBarcode("");
     setManualOpen(false);
   }
@@ -109,15 +152,42 @@ export default function RetailPOS({
 
       if (response.ok && result.product) {
         addToCart(result.product);
-      } else if (response.status === 404) {
+        return;
+      }
+
+      // Manufacturer product exists but this store has not set its price.
+      if (
+        response.status === 409 &&
+        result.code === "MANUFACTURER_PRICE_REQUIRED"
+      ) {
+        setBarcode(code);
+        setProductName(result.product?.product_name || "");
+        setProductPrice("");
+        setManualOpen(true);
+        setMessage(
+          "Manufacturer product recognised. Set your store's selling price."
+        );
+        return;
+      }
+
+      // Only ordinary retailer barcodes can be manually registered.
+      if (response.status === 404) {
+        if (code.toUpperCase().startsWith("VMR-")) {
+          setMessage(
+            "This VeriMark barcode was not recognised. It cannot be registered manually."
+          );
+          return;
+        }
+
         setBarcode(code);
         setProductName("");
         setProductPrice("");
         setManualOpen(true);
-        setMessage("Product not registered. Enter its name and price.");
-      } else {
-        setMessage(result.message || "Unable to find product.");
+        setMessage("Product not registered. Enter its name and selling price.");
+        return;
       }
+
+      setMessage(result.message || "Unable to find product.");
     } catch {
       setMessage("Unable to connect. Please try again.");
     } finally {
@@ -125,13 +195,20 @@ export default function RetailPOS({
     }
   }
 
-  async function saveManualProduct(event: React.FormEvent<HTMLFormElement>) {
+  async function saveManualProduct(
+    event: React.FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault();
 
     const price = Number(productPrice);
 
-    if (!productName.trim() || !Number.isFinite(price) || price < 0) {
-      setMessage("Enter a valid product name and price.");
+    if (!productName.trim() || !Number.isFinite(price) || price <= 0) {
+      setMessage("Enter a valid product name and selling price.");
+      return;
+    }
+
+    if (!barcode.trim()) {
+      setMessage("A product barcode is required.");
       return;
     }
 
@@ -143,7 +220,7 @@ export default function RetailPOS({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          barcode,
+          barcode: barcode.trim(),
           productName: productName.trim(),
           unitPrice: price,
         }),
@@ -156,7 +233,13 @@ export default function RetailPOS({
         return;
       }
 
+      if (!result.product) {
+        setMessage("Product was saved, but no product details were returned.");
+        return;
+      }
+
       addToCart(result.product);
+      setMessage("Product price saved and product added to cart.");
     } catch {
       setMessage("Unable to save product. Please try again.");
     } finally {
@@ -164,20 +247,27 @@ export default function RetailPOS({
     }
   }
 
-  function changeQuantity(productId: string, amount: number) {
+  function changeQuantity(cartKey: string, amount: number) {
     setCart((current) =>
       current
-        .map((item) =>
-          item.id === productId
-            ? { ...item, quantity: item.quantity + amount }
-            : item
-        )
+        .map((item) => {
+          if (item.cartKey !== cartKey || item.product_unit_id) {
+            return item;
+          }
+
+          return {
+            ...item,
+            quantity: item.quantity + amount,
+          };
+        })
         .filter((item) => item.quantity > 0)
     );
   }
 
-  function removeItem(productId: string) {
-    setCart((current) => current.filter((item) => item.id !== productId));
+  function removeItem(cartKey: string) {
+    setCart((current) =>
+      current.filter((item) => item.cartKey !== cartKey)
+    );
   }
 
   async function completeSale() {
@@ -193,6 +283,7 @@ export default function RetailPOS({
         body: JSON.stringify({
           items: cart.map((item) => ({
             productId: item.id,
+            productUnitId: item.product_unit_id ?? null,
             quantity: item.quantity,
           })),
         }),
@@ -208,6 +299,7 @@ export default function RetailPOS({
       setSale(result.sale);
       setCart([]);
       setManualOpen(false);
+      setBarcode("");
       setMessage("Sale completed successfully.");
     } catch {
       setMessage("Unable to complete sale. Please try again.");
@@ -232,6 +324,7 @@ export default function RetailPOS({
 
           if (active && result) {
             const code = result.getText();
+
             active = false;
             setCameraOpen(false);
             controls.stop();
@@ -242,11 +335,16 @@ export default function RetailPOS({
       )
       .then((scannerControls) => {
         controls = scannerControls;
-        if (!active) controls.stop();
+
+        if (!active) {
+          controls.stop();
+        }
       })
       .catch(() => {
-        setMessage("Unable to access camera. Check camera permissions.");
-        setCameraOpen(false);
+        if (active) {
+          setMessage("Unable to access camera. Check camera permissions.");
+          setCameraOpen(false);
+        }
       });
 
     return () => {
@@ -313,7 +411,7 @@ export default function RetailPOS({
               Total paid
             </p>
             <p className="mt-1 text-3xl font-semibold">
-              {money(sale.total)}
+              {money(Number(sale.total))}
             </p>
 
             <button
@@ -361,6 +459,7 @@ export default function RetailPOS({
               />
 
               <button
+                type="submit"
                 disabled={loading}
                 className="shrink-0 rounded-xl bg-[#40233D] px-5 py-3 text-sm font-semibold text-[#FBE9CF] transition hover:bg-[#58334F] disabled:opacity-50"
               >
@@ -369,6 +468,7 @@ export default function RetailPOS({
             </form>
 
             <button
+              type="button"
               onClick={() => {
                 setCameraOpen((open) => !open);
                 setMessage("");
@@ -389,20 +489,22 @@ export default function RetailPOS({
                   playsInline
                 />
                 <p className="p-3 text-center text-xs text-[#FBE9CF]/75">
-                  Position the product barcode inside the camera view.
+                  Position the retail barcode inside the camera view.
                 </p>
               </div>
             )}
 
-            {/* Manual product registration */}
+            {/* Product registration / manufacturer price setup */}
             {manualOpen && (
               <form
                 onSubmit={saveManualProduct}
                 className="mt-6 space-y-4 rounded-2xl border border-[#FF5146]/25 bg-[#FF5146]/5 p-5"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <h3 className="font-semibold">
-                    Register product
+                    {isManufacturerBarcode
+                      ? "Set store selling price"
+                      : "Register product"}
                   </h3>
 
                   <button
@@ -419,17 +521,30 @@ export default function RetailPOS({
                   Barcode: {barcode}
                 </p>
 
+                {isManufacturerBarcode && (
+                  <p className="text-xs leading-5 text-[#40233D]/65">
+                    VeriMark has recognised this manufacturer product.
+                    Enter the price your store charges. The manufacturer
+                    product name cannot be changed.
+                  </p>
+                )}
+
                 <input
                   value={productName}
                   onChange={(event) => setProductName(event.target.value)}
                   placeholder="Product name"
                   required
-                  className={inputClass}
+                  readOnly={isManufacturerBarcode}
+                  className={`${inputClass} ${
+                    isManufacturerBarcode
+                      ? "cursor-not-allowed opacity-70"
+                      : ""
+                  }`}
                 />
 
                 <input
                   type="number"
-                  min="0"
+                  min="0.01"
                   step="0.01"
                   value={productPrice}
                   onChange={(event) => setProductPrice(event.target.value)}
@@ -439,10 +554,15 @@ export default function RetailPOS({
                 />
 
                 <button
+                  type="submit"
                   disabled={loading}
                   className="w-full rounded-full bg-[#FF5146] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#e8443a] disabled:opacity-50"
                 >
-                  {loading ? "Saving..." : "Save product and add to cart"}
+                  {loading
+                    ? "Saving..."
+                    : isManufacturerBarcode
+                      ? "Save price and add to cart"
+                      : "Save product and add to cart"}
                 </button>
               </form>
             )}
@@ -467,7 +587,9 @@ export default function RetailPOS({
 
             <div className="mt-4 flex items-center justify-between text-xs text-[#40233D]/55">
               <span>Items in cart</span>
-              <span>{cart.length} products</span>
+              <span>
+                {cart.reduce((sum, item) => sum + item.quantity, 0)} items
+              </span>
             </div>
 
             {cart.length === 0 ? (
@@ -484,62 +606,89 @@ export default function RetailPOS({
               </div>
             ) : (
               <div className="mt-5 space-y-5">
-                {cart.map((item) => (
-                  <div
-                    key={item.id}
-                    className="border-b border-[#40233D]/10 pb-5 last:border-0"
-                  >
-                    <div className="flex justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="break-words text-sm font-semibold">
-                          {item.product_name}
-                        </p>
-                        <p className="mt-1 text-xs text-[#40233D]/45">
-                          {item.barcode}
-                        </p>
-                        <p className="mt-2 text-xs text-[#40233D]/65">
-                          {money(Number(item.unit_price))} each
+                {cart.map((item) => {
+                  const isManufacturerUnit = Boolean(item.product_unit_id);
+
+                  return (
+                    <div
+                      key={item.cartKey}
+                      className="border-b border-[#40233D]/10 pb-5 last:border-0"
+                    >
+                      <div className="flex justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="break-words text-sm font-semibold">
+                            {item.product_name}
+                          </p>
+
+                          <p className="mt-1 break-all text-xs text-[#40233D]/45">
+                            {item.barcode}
+                          </p>
+
+                          {isManufacturerUnit && (
+                            <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-[#FF5146]">
+                              VeriMark manufacturer product
+                            </p>
+                          )}
+
+                          <p className="mt-2 text-xs text-[#40233D]/65">
+                            {money(Number(item.unit_price))} each
+                          </p>
+                        </div>
+
+                        <p className="shrink-0 text-sm font-semibold">
+                          {money(
+                            Number(item.unit_price) * item.quantity
+                          )}
                         </p>
                       </div>
 
-                      <p className="shrink-0 text-sm font-semibold">
-                        {money(Number(item.unit_price) * item.quantity)}
-                      </p>
-                    </div>
+                      <div className="mt-4 flex items-center justify-between">
+                        {isManufacturerUnit ? (
+                          <span className="text-xs font-medium text-[#40233D]/60">
+                            Quantity: 1
+                          </span>
+                        ) : (
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                changeQuantity(item.cartKey, -1)
+                              }
+                              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#40233D]/20 transition hover:bg-[#40233D]/5"
+                              aria-label="Decrease quantity"
+                            >
+                              <Minus size={14} />
+                            </button>
 
-                    <div className="mt-4 flex items-center justify-between">
-                      <div className="flex items-center gap-3">
+                            <span className="min-w-4 text-center text-sm font-semibold">
+                              {item.quantity}
+                            </span>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                changeQuantity(item.cartKey, 1)
+                              }
+                              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#40233D]/20 transition hover:bg-[#40233D]/5"
+                              aria-label="Increase quantity"
+                            >
+                              <Plus size={14} />
+                            </button>
+                          </div>
+                        )}
+
                         <button
-                          onClick={() => changeQuantity(item.id, -1)}
-                          className="flex h-8 w-8 items-center justify-center rounded-full border border-[#40233D]/20 transition hover:bg-[#40233D]/5"
-                          aria-label="Decrease quantity"
+                          type="button"
+                          onClick={() => removeItem(item.cartKey)}
+                          className="flex items-center gap-1.5 text-xs font-medium text-[#FF5146] transition hover:opacity-70"
                         >
-                          <Minus size={14} />
-                        </button>
-
-                        <span className="min-w-4 text-center text-sm font-semibold">
-                          {item.quantity}
-                        </span>
-
-                        <button
-                          onClick={() => changeQuantity(item.id, 1)}
-                          className="flex h-8 w-8 items-center justify-center rounded-full border border-[#40233D]/20 transition hover:bg-[#40233D]/5"
-                          aria-label="Increase quantity"
-                        >
-                          <Plus size={14} />
+                          <Trash2 size={14} />
+                          Remove
                         </button>
                       </div>
-
-                      <button
-                        onClick={() => removeItem(item.id)}
-                        className="flex items-center gap-1.5 text-xs font-medium text-[#FF5146] transition hover:opacity-70"
-                      >
-                        <Trash2 size={14} />
-                        Remove
-                      </button>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 
@@ -555,6 +704,7 @@ export default function RetailPOS({
               </div>
 
               <button
+                type="button"
                 onClick={completeSale}
                 disabled={cart.length === 0 || loading}
                 className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-[#FF5146] px-5 py-4 text-sm font-semibold text-white transition hover:bg-[#e8443a] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"

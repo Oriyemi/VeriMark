@@ -1,3 +1,4 @@
+
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
@@ -201,14 +202,21 @@ export async function POST(request: NextRequest) {
       serialNumber: string;
       qrToken: string;
       pin: string;
+      retailBarcode: string;
     }> = [];
 
+    // Generate individual product identities.
     for (let index = 0; index < quantity; index++) {
       const productId = randomUUID();
+
       const qrToken = generateQrToken();
       const pin = generateProductPin();
 
       const serialNumber = `VM-${randomUUID()
+        .replace(/-/g, "")
+        .toUpperCase()}`;
+
+      const retailBarcode = `VMR-${randomUUID()
         .replace(/-/g, "")
         .toUpperCase()}`;
 
@@ -218,15 +226,17 @@ export async function POST(request: NextRequest) {
            batch_id,
            serial_number,
            qr_token_hash,
-           pin_hash
+           pin_hash,
+           retail_barcode
          )
-         VALUES ($1, $2, $3, $4, $5)`,
+         VALUES ($1, $2, $3, $4, $5, $6)`,
         [
           productId,
           batchId,
           serialNumber,
           hashQrToken(qrToken),
           hashProductPin(pin),
+          retailBarcode,
         ],
       );
 
@@ -235,9 +245,11 @@ export async function POST(request: NextRequest) {
         serialNumber,
         qrToken,
         pin,
+        retailBarcode,
       });
     }
 
+    // Record batch creation in the audit log.
     await client.query(
       `INSERT INTO audit_logs (
          id,
@@ -261,6 +273,7 @@ export async function POST(request: NextRequest) {
           productName,
           quantity,
           productUnitsGenerated: generatedProducts.length,
+          retailBarcodesGenerated: generatedProducts.length,
         }),
       ],
     );
@@ -289,7 +302,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "This batch number already exists for your company.",
+            "This batch number or generated product identifier already exists.",
         },
         { status: 409 },
       );
