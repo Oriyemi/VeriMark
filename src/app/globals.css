@@ -16,7 +16,7 @@
 /* Set the initial browser background before React hydrates */
 html {
   min-height: 100%;
-  background: #40233d;
+  /* background: #40233d; */
 }
 
 body {
