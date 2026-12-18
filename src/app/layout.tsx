@@ -1,14 +1,11 @@
 
 import type { Metadata, Viewport } from "next";
-import { Fraunces } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-// Fallback only: used wherever APOC Revelations IT isn't available
-const fallbackDisplay = Fraunces({
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  style: ["italic"],
-  weight: ["900"],
-  variable: "--font-fallback-display",
+  variable: "--font-plus-jakarta",
   display: "swap",
 });
 
@@ -30,7 +27,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={fallbackDisplay.variable}>
+    <html lang="en" className={plusJakartaSans.variable}>
       <body className="bg-plum font-sans text-cream antialiased">
         {children}
       </body>
