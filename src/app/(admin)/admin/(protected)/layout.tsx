@@ -1,7 +1,7 @@
 
 import { requireAdmin } from "@/lib/admin";
 import AdminSidebar from "@/components/admin-sidebar";
-
+import { ShieldCheck } from "lucide-react";
 // This page needs request-specific authentication data.
 export const instant = false;
 
@@ -18,20 +18,9 @@ export default async function AdminLayout({
       <header className="border-b border-[#E9D7C2] bg-[#FFF9EF] px-5 py-4 sm:px-8">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#40233D] text-[#FBE9CF]">
-              <svg
-                width="21"
-                height="21"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="m5 12 4 4L19 6" />
-              </svg>
-            </div>
+           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#40233D] text-[#FBE9CF]">
+  <ShieldCheck size={21} strokeWidth={2} />
+</div>
 
             <div>
               <h1 className="text-base font-bold tracking-tight text-[#40233D]">
