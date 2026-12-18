@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 
-const AUTH_PAGES = ["/sign-up", "/sign-in"];
+const AUTH_PAGES = ["/sign-in", "/sign-up"];
 
 const PUBLIC_DESKTOP = [
   ...AUTH_PAGES,
@@ -17,9 +17,9 @@ const PUBLIC_DESKTOP = [
 const MOBILE_ONLY = [
   "/start",
   "/onboarding",
+  "/home",
   "/scan",
   "/result",
-  "/home",
   "/products",
 ];
 
@@ -27,6 +27,8 @@ const DESKTOP_ONLY = [
   "/company",
   "/admin",
   "/retail",
+  "/workspace",
+  "/register-business",
 ];
 
 function matches(pathname: string, list: string[]) {
@@ -67,7 +69,36 @@ export function proxy(request: NextRequest) {
   const go = (path: string) =>
     NextResponse.redirect(new URL(path, request.url));
 
-  // Send authenticated users away from sign-in and sign-up.
+  // =========================================
+  // MOBILE EXPERIENCE
+  // =========================================
+  if (mobile) {
+    // Mobile always starts with the mobile splash screen.
+    if (pathname === "/") {
+      return go("/start");
+    }
+
+    // Only mobile application routes are accessible.
+    if (matches(pathname, MOBILE_ONLY)) {
+      return NextResponse.next();
+    }
+
+    // Everything else is unavailable on mobile.
+    // This includes login, registration, company,
+    // retail, admin and desktop dashboards.
+    return go("/start");
+  }
+
+  // =========================================
+  // DESKTOP EXPERIENCE
+  // =========================================
+
+  // Never allow desktop users into mobile pages.
+  if (matches(pathname, MOBILE_ONLY)) {
+    return go("/");
+  }
+
+  // Redirect authenticated users away from login.
   if (AUTH_PAGES.includes(pathname) && hasSession) {
     const callbackURL =
       request.nextUrl.searchParams.get("callbackURL");
@@ -83,23 +114,7 @@ export function proxy(request: NextRequest) {
     return go("/post-auth");
   }
 
-  // MOBILE
-  if (mobile) {
-    // Keep company, retail and admin dashboards desktop-only.
-    if (matches(pathname, DESKTOP_ONLY)) {
-      return go("/");
-    }
-
-    // Keep mobile-only routes unavailable on desktop.
-    return NextResponse.next();
-  }
-
-  // DESKTOP
-  if (matches(pathname, MOBILE_ONLY)) {
-    return go("/");
-  }
-
-  // Public pages remain accessible without signing in.
+  // Desktop landing page and public desktop pages.
   if (
     pathname === "/" ||
     matches(pathname, PUBLIC_DESKTOP)
@@ -107,10 +122,13 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Protect all other desktop routes.
+  // All other desktop pages require authentication.
   if (!hasSession) {
-    return go(
-      `/sign-in?callbackURL=${encodeURIComponent(pathname)}`
+    return NextResponse.redirect(
+      new URL(
+        `/sign-in?callbackURL=${encodeURIComponent(pathname)}`,
+        request.url
+      )
     );
   }
 

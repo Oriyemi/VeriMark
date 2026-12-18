@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -7,6 +6,7 @@ import { BrowserMultiFormatReader } from "@zxing/browser";
 
 export default function CameraScanner() {
   const router = useRouter();
+
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<{ stop: () => void } | null>(null);
   const lockedRef = useRef(false);
@@ -17,20 +17,33 @@ export default function CameraScanner() {
 
   useEffect(() => {
     let cancelled = false;
+
     const reader = new BrowserMultiFormatReader();
+
+    const video = videoRef.current;
+
+    if (!video) return;
 
     reader
       .decodeFromConstraints(
-        { video: { facingMode: { ideal: "environment" } } },
-        videoRef.current!,
+        {
+          video: {
+            facingMode: { ideal: "environment" },
+          },
+        },
+        video,
         (result) => {
           if (!result || lockedRef.current) return;
+
+          const scannedCode = result.getText().trim();
+
+          if (!scannedCode) return;
 
           lockedRef.current = true;
           navigator.vibrate?.(100);
           videoRef.current?.pause();
-          setCode(result.getText().trim());
-        }
+          setCode(scannedCode);
+        },
       )
       .then((controls) => {
         if (cancelled) {
@@ -55,6 +68,7 @@ export default function CameraScanner() {
   const rescan = () => {
     setCode(null);
     setError(null);
+    setTorchOn(false);
     lockedRef.current = false;
 
     videoRef.current?.play().catch(() => {
@@ -73,7 +87,9 @@ export default function CameraScanner() {
 
     try {
       await track.applyConstraints({
-        advanced: [{ torch: !torchOn } as MediaTrackConstraintSet],
+        advanced: [
+          { torch: !torchOn } as MediaTrackConstraintSet,
+        ],
       });
 
       setTorchOn((current) => !current);
@@ -86,13 +102,12 @@ export default function CameraScanner() {
   const proceedToVerify = () => {
     if (!code) return;
 
-    router.push(`/result?code=${encodeURIComponent(code)}`);
+    sessionStorage.setItem("verimark_pending_qr", code);
+    router.push("/result");
   };
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-[#40233D] font-[Helvetica,Arial,sans-serif]">
-
-      {/* Camera */}
       <video
         ref={videoRef}
         className="absolute inset-0 h-full w-full object-cover"
@@ -100,23 +115,13 @@ export default function CameraScanner() {
         muted
       />
 
-      {/* Dark camera overlay */}
       <div className="pointer-events-none absolute inset-0 bg-[#40233D]/35" />
 
-      {/* Scanner frame */}
       <div
-        className={`pointer-events-none absolute left-1/2 top-[52%]
-          aspect-square w-[78%] max-w-[340px]
-          -translate-x-1/2 -translate-y-1/2
-          rounded-[28px] border-2 transition-colors duration-300
-          shadow-[0_0_0_100vmax_rgba(64,35,61,0.48)]
-          ${
-            code
-              ? "border-[#FF5146]"
-              : "border-[#FBE9CF]"
-          }`}
+        className={`pointer-events-none absolute left-1/2 top-[52%] aspect-square w-[78%] max-w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-[28px] border-2 transition-colors duration-300 shadow-[0_0_0_100vmax_rgba(64,35,61,0.48)] ${
+          code ? "border-[#FF5146]" : "border-[#FBE9CF]"
+        }`}
       >
-        {/* Corner details */}
         <span className="absolute -left-[2px] -top-[2px] h-10 w-10 rounded-tl-[28px] border-l-[5px] border-t-[5px] border-[#FF5146]" />
         <span className="absolute -right-[2px] -top-[2px] h-10 w-10 rounded-tr-[28px] border-r-[5px] border-t-[5px] border-[#FF5146]" />
         <span className="absolute -bottom-[2px] -left-[2px] h-10 w-10 rounded-bl-[28px] border-b-[5px] border-l-[5px] border-[#FF5146]" />
@@ -135,15 +140,20 @@ export default function CameraScanner() {
         )}
       </div>
 
-      {/* Header */}
       <header className="absolute inset-x-0 top-0 flex items-center justify-between px-6 pb-5 pt-[max(1.5rem,env(safe-area-inset-top))]">
-
         <button
           onClick={() => router.back()}
           aria-label="Close scanner"
           className="flex h-11 w-11 items-center justify-center rounded-full border border-[#FBE9CF]/30 bg-[#40233D]/60 text-[#FBE9CF]"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
@@ -166,13 +176,17 @@ export default function CameraScanner() {
               : "bg-[#40233D]/60 text-[#FBE9CF]"
           }`}
         >
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+          <svg
+            width="19"
+            height="19"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+          >
             <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" />
           </svg>
         </button>
       </header>
 
-      {/* Instructions */}
       <div className="pointer-events-none absolute inset-x-6 top-[23%] text-center">
         <p className="text-2xl font-medium tracking-tight text-[#FBE9CF]">
           Scan to verify.
@@ -182,14 +196,12 @@ export default function CameraScanner() {
         </p>
       </div>
 
-      {/* Error */}
       {error && (
         <div className="absolute inset-x-6 bottom-36 rounded-xl border border-[#FF5146]/40 bg-[#40233D] px-4 py-3 text-center text-sm text-[#FBE9CF]">
           {error}
         </div>
       )}
 
-      {/* Bottom confirmation panel */}
       <section
         className={`absolute inset-x-0 bottom-0 rounded-t-[32px] bg-[#FBE9CF] px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-7 text-[#40233D] shadow-2xl transition-transform duration-300 ease-out ${
           code ? "translate-y-0" : "translate-y-full"
@@ -198,7 +210,14 @@ export default function CameraScanner() {
         <div className="mx-auto mb-5 h-1 w-12 rounded-full bg-[#40233D]/20" />
 
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#FF5146]/15 text-[#FF5146]">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+          >
             <path d="m5 12 4 4L19 6" />
           </svg>
         </div>
@@ -214,7 +233,8 @@ export default function CameraScanner() {
         <div className="mt-7 grid grid-cols-2 gap-3">
           <button
             onClick={proceedToVerify}
-            className="rounded-full bg-[#FF5146] px-5 py-3.5 text-sm font-semibold text-white transition active:scale-95"
+            disabled={!code}
+            className="rounded-full bg-[#FF5146] px-5 py-3.5 text-sm font-semibold text-white transition active:scale-95 disabled:opacity-50"
           >
             Verify product
           </button>

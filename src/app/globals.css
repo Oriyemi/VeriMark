@@ -21,7 +21,7 @@ html {
 
 body {
   min-height: 100vh;
-  background: #40233d;
+  /* background: #40233d; */
   color: var(--color-plum);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
