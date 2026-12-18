@@ -1,6 +1,6 @@
+
 import Link from "next/link";
 import Image from "next/image";
-
 
 export default function ScanFab() {
   return (
@@ -8,10 +8,10 @@ export default function ScanFab() {
       <Link
         href="/scan/camera"
         aria-label="Scan a product"
-        className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-coral text-plum shadow-[0_10px_24px_rgba(255,81,70,0.4)] transition active:scale-90"
+        className="pointer-events-auto flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-coral text-plum shadow-[0_10px_24px_rgba(255,81,70,0.4)] transition active:scale-90"
       >
         <Image
-          src="/add.svg" 
+          src="/add.svg"
           alt=""
           width={26}
           height={26}

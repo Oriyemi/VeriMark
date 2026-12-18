@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -26,7 +27,9 @@ type VerificationStatus =
   | "revoked"
   | "error";
 
-function isVerificationStatus(value: unknown): value is VerificationStatus {
+function isVerificationStatus(
+  value: unknown,
+): value is VerificationStatus {
   return [
     "pin_required",
     "verified",
@@ -119,7 +122,8 @@ export default function ResultPage() {
 
       if (!response.ok) {
         setMessage(
-          result.error ?? "Unable to verify the PIN. Please try again.",
+          result.error ??
+            "Unable to verify the PIN. Please try again.",
         );
         return;
       }
@@ -134,14 +138,18 @@ export default function ResultPage() {
 
       if (nextStatus === "invalid_pin") {
         setPin("");
-        setMessage("Incorrect PIN. Please check the code and try again.");
+        setMessage(
+          "Incorrect PIN. Please check the code and try again.",
+        );
       } else if (nextStatus === "suspicious") {
         setPin("");
         setMessage(
           "Too many incorrect attempts. Verification has been temporarily restricted.",
         );
       } else if (nextStatus === "revoked") {
-        setMessage("This product is no longer valid for verification.");
+        setMessage(
+          "This product is no longer valid for verification.",
+        );
       } else if (nextStatus === "verified") {
         sessionStorage.removeItem("verimark_pending_qr");
         setMessage("");
@@ -198,15 +206,19 @@ export default function ResultPage() {
                 : "No active manufacturer record matches this QR code.";
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-xl bg-[#FBE9CF] pb-32 font-[Helvetica,Arial,sans-serif]">
+    <main className="relative mx-auto min-h-dvh w-full max-w-xl overflow-x-clip bg-[#FBE9CF] pb-32 font-[Helvetica,Arial,sans-serif] text-[#40233D]">
+
+      {/* RESULT HEADER */}
       <section
         className={`relative overflow-hidden px-5 pb-9 pt-[max(1.5rem,env(safe-area-inset-top))] ${
-          verified || needsPin ? "bg-[#40233D]" : "bg-[#FF5146]"
+          verified || needsPin
+            ? "bg-[#40233D]"
+            : "bg-[#FF5146]"
         }`}
       >
-        <header className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-[#FBE9CF]">
-            <ShieldCheck size={19} />
+        <header className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2 text-[#FBE9CF]">
+            <ShieldCheck size={19} className="shrink-0" />
             <span className="text-sm font-semibold tracking-wide">
               VeriMark
             </span>
@@ -218,19 +230,19 @@ export default function ResultPage() {
             onClick={() =>
               sessionStorage.removeItem("verimark_pending_qr")
             }
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 active:scale-95"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 active:scale-95"
           >
             <X size={18} />
           </Link>
         </header>
 
-        <div className="mt-12 flex items-center justify-between gap-4">
-          <div className="min-w-0">
+        <div className="mt-10 flex min-w-0 items-center justify-between gap-3 sm:mt-12 sm:gap-4">
+          <div className="min-w-0 flex-1">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/70">
               Scan result
             </p>
 
-            <h1 className="mt-3 text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
+            <h1 className="mt-3 break-words text-[clamp(1.65rem,7vw,2.25rem)] font-semibold leading-tight tracking-tight text-white">
               {heading}
             </h1>
 
@@ -239,22 +251,29 @@ export default function ResultPage() {
             </p>
           </div>
 
-          <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-full bg-[#FBE9CF] text-[#40233D] ring-4 ring-white/20">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#FBE9CF] text-[#40233D] ring-4 ring-white/20 sm:h-[76px] sm:w-[76px]">
             {status === "loading" ? (
-              <LoaderCircle size={36} className="animate-spin" />
+              <LoaderCircle
+                size={30}
+                className="animate-spin sm:h-9 sm:w-9"
+              />
             ) : verified ? (
-              <Check size={38} strokeWidth={3} />
+              <Check size={32} strokeWidth={3} className="sm:h-10 sm:w-10" />
             ) : needsPin ? (
-              <LockKeyhole size={34} />
+              <LockKeyhole size={28} className="sm:h-[34px] sm:w-[34px]" />
             ) : (
-              <AlertTriangle size={36} strokeWidth={2.5} />
+              <AlertTriangle
+                size={30}
+                strokeWidth={2.5}
+                className="sm:h-9 sm:w-9"
+              />
             )}
           </div>
         </div>
 
-        <div className="mt-9 flex items-center gap-2 border-t border-white/20 pt-4">
+        <div className="mt-8 flex min-w-0 items-center gap-2 border-t border-white/20 pt-4 sm:mt-9">
           <span
-            className={`h-2 w-2 rounded-full ${
+            className={`h-2 w-2 shrink-0 rounded-full ${
               verified
                 ? "bg-green-300"
                 : needsPin
@@ -263,7 +282,7 @@ export default function ResultPage() {
             }`}
           />
 
-          <p className="text-xs font-medium text-white/80">
+          <p className="min-w-0 text-xs font-medium leading-5 text-white/80">
             {verified
               ? "QR code and PIN verified"
               : needsPin
@@ -275,14 +294,18 @@ export default function ResultPage() {
         </div>
       </section>
 
+      {/* PIN VERIFICATION */}
       {needsPin && (
-        <section className="px-5 pt-7">
+        <section className="px-4 pt-7 sm:px-5">
           <form
             onSubmit={handlePinSubmit}
-            className="rounded-2xl border border-[#E9D7C2] bg-[#FFF9EF] p-5"
+            className="min-w-0 rounded-2xl border border-[#E9D7C2] bg-[#FFF9EF] p-4 sm:p-5"
           >
             <div className="flex items-center gap-2">
-              <LockKeyhole size={19} className="text-[#40233D]" />
+              <LockKeyhole
+                size={19}
+                className="shrink-0 text-[#40233D]"
+              />
               <h2 className="text-sm font-bold text-[#40233D]">
                 Enter product PIN
               </h2>
@@ -314,12 +337,15 @@ export default function ResultPage() {
               }
               placeholder="000000"
               disabled={submitting}
-              className="mt-2 h-14 w-full rounded-xl border border-[#E9D7C2] bg-white px-4 text-center text-2xl font-bold tracking-[0.5em] text-[#40233D] outline-none transition focus:border-[#40233D] focus:ring-2 focus:ring-[#40233D]/10 disabled:opacity-50"
+              className="mt-2 h-14 w-full min-w-0 rounded-xl border border-[#E9D7C2] bg-white px-3 text-center text-2xl font-bold tracking-[0.5em] text-[#40233D] outline-none transition focus:border-[#40233D] focus:ring-2 focus:ring-[#40233D]/10 disabled:opacity-50"
               required
             />
 
             {message && (
-              <p className="mt-3 text-sm leading-5 text-[#D9443B]">
+              <p
+                role="alert"
+                className="mt-3 break-words text-sm leading-5 text-[#D9443B]"
+              >
                 {message}
               </p>
             )}
@@ -327,11 +353,14 @@ export default function ResultPage() {
             <button
               type="submit"
               disabled={pin.length !== 6 || submitting}
-              className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#40233D] text-sm font-bold text-[#FBE9CF] transition hover:bg-[#56334F] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#40233D] px-3 text-sm font-bold text-[#FBE9CF] transition hover:bg-[#56334F] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? (
                 <>
-                  <LoaderCircle size={18} className="animate-spin" />
+                  <LoaderCircle
+                    size={18}
+                    className="shrink-0 animate-spin"
+                  />
                   Verifying PIN...
                 </>
               ) : (
@@ -342,29 +371,31 @@ export default function ResultPage() {
         </section>
       )}
 
+      {/* PRODUCT INFORMATION */}
       {record && (
         <>
-          <section className="px-5 pt-7">
-            <div className="flex items-center justify-between">
+          <section className="px-4 pt-7 sm:px-5">
+            <div className="flex items-center justify-between gap-3">
               <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-[#806D7A]">
                 Product information
               </h2>
 
               {verified && (
-                <span className="rounded-full bg-[#40233D] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#FBE9CF]">
+                <span className="shrink-0 rounded-full bg-[#40233D] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#FBE9CF]">
                   Verified
                 </span>
               )}
             </div>
 
-            <div className="mt-4 flex items-center gap-4 rounded-2xl border border-[#E9D7C2] bg-[#FFF9EF] p-4">
-              <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#F5EBDD]">
+            <div className="mt-4 flex min-w-0 items-center gap-3 rounded-2xl border border-[#E9D7C2] bg-[#FFF9EF] p-3 sm:gap-4 sm:p-4">
+              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#F5EBDD] sm:h-20 sm:w-20">
                 {record.image ? (
                   <Image
                     src={record.image}
                     alt={record.product}
                     fill
                     unoptimized
+                    sizes="80px"
                     className="object-cover"
                   />
                 ) : (
@@ -374,27 +405,37 @@ export default function ResultPage() {
                 )}
               </div>
 
-              <div className="min-w-0">
-                <h3 className="text-lg font-semibold leading-tight text-[#40233D]">
+              <div className="min-w-0 flex-1">
+                <h3 className="break-words text-base font-semibold leading-tight text-[#40233D] sm:text-lg">
                   {record.name}
                 </h3>
 
-                <p className="mt-1 text-sm leading-5 text-[#806D7A]">
+                <p className="mt-1 break-words text-sm leading-5 text-[#806D7A]">
                   {record.product}
                 </p>
               </div>
             </div>
           </section>
 
-          <section className="px-5 pt-8">
+          {/* PRODUCT DETAILS */}
+          <section className="px-4 pt-8 sm:px-5">
             <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-[#806D7A]">
               Product details
             </h2>
 
-            <dl className="mt-4 divide-y divide-[#E9D7C2] rounded-2xl border border-[#E9D7C2] bg-[#FFF9EF] px-4">
-              <Row label="Serial number" value={record.serialNo} />
-              <Row label="Manufactured" value={formatDate(record.mfgDate)} />
-              <Row label="Expires" value={formatDate(record.expDate)} />
+            <dl className="mt-4 divide-y divide-[#E9D7C2] rounded-2xl border border-[#E9D7C2] bg-[#FFF9EF] px-3 sm:px-4">
+              <Row
+                label="Serial number"
+                value={record.serialNo}
+              />
+              <Row
+                label="Manufactured"
+                value={formatDate(record.mfgDate)}
+              />
+              <Row
+                label="Expires"
+                value={formatDate(record.expDate)}
+              />
               <Row
                 label="Scanned on"
                 value={new Date().toLocaleDateString("en-GB")}
@@ -404,10 +445,14 @@ export default function ResultPage() {
         </>
       )}
 
+      {/* UNSUCCESSFUL VERIFICATION */}
       {unsuccessful && (
-        <section className="mx-5 mt-7 rounded-2xl border border-[#F3B8AE] bg-[#FFF0EC] p-5">
+        <section className="mx-4 mt-7 rounded-2xl border border-[#F3B8AE] bg-[#FFF0EC] p-4 sm:mx-5 sm:p-5">
           <div className="flex items-center gap-2">
-            <AlertTriangle size={18} className="text-[#D9443B]" />
+            <AlertTriangle
+              size={18}
+              className="shrink-0 text-[#D9443B]"
+            />
             <h3 className="text-sm font-bold text-[#40233D]">
               Before you buy or use it
             </h3>
@@ -415,38 +460,56 @@ export default function ResultPage() {
 
           <ul className="mt-4 space-y-3 text-sm leading-6 text-[#725B63]">
             <li className="flex gap-2">
-              <span className="font-bold text-[#FF5146]">01.</span>
-              Check that the QR code was scanned correctly.
+              <span className="shrink-0 font-bold text-[#FF5146]">
+                01.
+              </span>
+              <span>Check that the QR code was scanned correctly.</span>
             </li>
+
             <li className="flex gap-2">
-              <span className="font-bold text-[#FF5146]">02.</span>
-              Ask the seller where they sourced the product.
+              <span className="shrink-0 font-bold text-[#FF5146]">
+                02.
+              </span>
+              <span>
+                Ask the seller where they sourced the product.
+              </span>
             </li>
+
             <li className="flex gap-2">
-              <span className="font-bold text-[#FF5146]">03.</span>
-              Contact the manufacturer if the product details are recognised.
+              <span className="shrink-0 font-bold text-[#FF5146]">
+                03.
+              </span>
+              <span>
+                Contact the manufacturer if the product details are recognised.
+              </span>
             </li>
+
             <li className="flex gap-2">
-              <span className="font-bold text-[#FF5146]">04.</span>
-              If the packaging looks tampered with, do not use the product.
+              <span className="shrink-0 font-bold text-[#FF5146]">
+                04.
+              </span>
+              <span>
+                If the packaging looks tampered with, do not use the product.
+              </span>
             </li>
           </ul>
         </section>
       )}
 
-      <div className="px-5 pt-8">
+      {/* SCAN AGAIN */}
+      <div className="px-4 pt-8 sm:px-5">
         <Link
           href="/scan"
           onClick={() =>
             sessionStorage.removeItem("verimark_pending_qr")
           }
-          className="flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#40233D] text-sm font-bold text-[#FBE9CF] transition hover:bg-[#56334F] active:scale-[0.98]"
+          className="flex min-h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#40233D] px-4 py-3 text-center text-sm font-bold text-[#FBE9CF] transition hover:bg-[#56334F] active:scale-[0.98]"
         >
-          <ScanLine size={19} />
+          <ScanLine size={19} className="shrink-0" />
           Scan another product
         </Link>
 
-        <p className="mt-4 text-center text-xs leading-5 text-[#806D7A]">
+        <p className="mt-4 px-2 text-center text-xs leading-5 text-[#806D7A]">
           Thank you for choosing to verify before you buy.
         </p>
       </div>
@@ -464,9 +527,12 @@ function Row({
   value: string;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-5 py-4">
-      <dt className="shrink-0 text-sm text-[#806D7A]">{label}</dt>
-      <dd className="break-all text-right text-sm font-semibold tabular-nums text-[#40233D]">
+    <div className="grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-start gap-3 py-4">
+      <dt className="min-w-0 text-sm leading-5 text-[#806D7A]">
+        {label}
+      </dt>
+
+      <dd className="min-w-0 break-all text-right text-sm font-semibold leading-5 tabular-nums text-[#40233D]">
         {value}
       </dd>
     </div>

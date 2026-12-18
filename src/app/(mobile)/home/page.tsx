@@ -6,23 +6,23 @@ import ScanFab from "@/components/scan-fab";
 
 export default function HomePage() {
   return (
-    <main className="relative mx-auto min-h-dvh w-full max-w-xl overflow-hidden bg-[#FBE9CF] px-5 pb-32 pt-[max(2rem,env(safe-area-inset-top))] font-[Helvetica,Arial,sans-serif]">
-
-      {/* Header */}
-      <header className="flex items-center justify-between">
-        <div>
+    <main className="relative mx-auto min-h-dvh w-full max-w-xl overflow-x-clip bg-[#FBE9CF] px-5 pb-32 pt-[max(2rem,env(safe-area-inset-top))] font-[Helvetica,Arial,sans-serif]">
+      <header className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#FF5146]">
             VeriMark
           </p>
+
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#40233D]">
             Recents
           </h1>
+
           <p className="mt-2 text-sm text-[#806D7A]">
             Your recently verified products.
           </p>
         </div>
 
-        <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#E6D3BF] bg-[#FFF9EF]">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E6D3BF] bg-[#FFF9EF]">
           <Image
             src="/scan.svg"
             alt="VeriMark scanner"
@@ -38,12 +38,12 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Recent scans */}
       <section className="mt-10">
-        <div className="mb-5 flex items-center justify-between">
+        <div className="mb-5 flex items-center justify-between gap-3">
           <h2 className="text-sm font-bold text-[#40233D]">
             Your activity
           </h2>
+
           <span className="text-xs text-[#9B8792]">
             Recent checks
           </span>
@@ -72,10 +72,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Floating scanner */}
       <ScanFab />
-
-      {/* Mobile navigation */}
       <BottomNav />
     </main>
   );

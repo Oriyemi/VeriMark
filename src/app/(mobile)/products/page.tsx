@@ -5,9 +5,7 @@ import EmptyState from "@/components/empty-state";
 
 export default function ProductsPage() {
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-xl bg-[#FBE9CF] px-5 pb-32 pt-[max(2rem,env(safe-area-inset-top))] font-[Helvetica,Arial,sans-serif]">
-
-      {/* Page heading */}
+    <main className="mx-auto min-h-dvh w-full max-w-xl overflow-x-clip bg-[#FBE9CF] px-5 pb-32 pt-[max(2rem,env(safe-area-inset-top))] font-[Helvetica,Arial,sans-serif]">
       <header>
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#FF5146]">
           VeriMark
@@ -22,9 +20,8 @@ export default function ProductsPage() {
         </p>
       </header>
 
-      {/* Product collection */}
       <section className="mt-10">
-        <div className="mb-5 flex items-center justify-between">
+        <div className="mb-5 flex items-center justify-between gap-3">
           <h2 className="text-sm font-bold text-[#40233D]">
             Your collection
           </h2>
@@ -57,7 +54,6 @@ export default function ProductsPage() {
         </div>
       </section>
 
-      {/* Mobile navigation */}
       <BottomNav />
     </main>
   );

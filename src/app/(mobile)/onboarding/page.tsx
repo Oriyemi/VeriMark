@@ -10,99 +10,65 @@ export default function OnboardingPage() {
   const handleGetStarted = () => {
     document.cookie =
       "verimark_onboarded=1; path=/; max-age=31536000; samesite=lax";
+
     router.push("/scan");
   };
 
   return (
-    <main
-      className="relative h-dvh w-full overflow-hidden bg-[#FBE9CF] font-[Helvetica,Arial,sans-serif]"
-      style={{ containerType: "inline-size" }}
-    >
-      {/* Hero illustration */}
+    <main className="relative isolate min-h-[100svh] w-full overflow-hidden bg-[#FBE9CF] font-[Helvetica,Arial,sans-serif]">
+
+      {/* TOP ILLUSTRATION */}
       <div
-        className="absolute overflow-hidden"
-        style={{
-          left: "-3.23cqw",
-          top: "0",
-          width: "106.2cqw",
-          height: "123.6cqw",
-        }}
+        className="absolute left-0 top-0 h-[57svh] w-full"
+        aria-hidden="true"
       >
         <Image
           src="/Snanner.svg"
-          alt="A shopper scanning a product with a phone"
+          alt=""
           fill
           priority
           unoptimized
-          className="origin-bottom scale-110 object-cover object-bottom"
+          sizes="100vw"
+          className="object-cover object-top"
         />
       </div>
 
-      {/* Plum circular background */}
+      {/* DARK BACKGROUND CIRCLE */}
       <div
-        className="absolute rounded-full bg-[#40233D]"
-        style={{
-          left: "-32.09cqw",
-          top: "104.98cqw",
-          width: "163.68cqw",
-          aspectRatio: "1 / 1",
-        }}
+        className="absolute left-1/2 top-[44svh] aspect-square w-[164vw] max-w-none -translate-x-1/2 rounded-full bg-[#40233D]"
         aria-hidden="true"
       />
 
-      {/* QR illustration */}
-      <div
-        className="absolute"
-        style={{
-          left: "24.63cqw",
-          top: "117.66cqw",
-          width: "50.75cqw",
-          aspectRatio: "1 / 1",
-        }}
-      >
-        <Image
-          src="/Qr-code.svg"
-          alt=""
-          fill
-          unoptimized
-          aria-hidden="true"
-          className="object-contain"
-        />
+      {/* QR CODE */}
+      <div className="absolute left-1/2 top-[48svh] w-[50vw] max-w-[220px] -translate-x-1/2">
+        <div className="relative aspect-square w-full">
+          <Image
+            src="/Qr-code.svg"
+            alt=""
+            fill
+            unoptimized
+            sizes="50vw"
+            aria-hidden="true"
+            className="object-contain"
+          />
+        </div>
       </div>
 
-      {/* Introductory message */}
-      <p
-        className="absolute text-center font-medium text-[#FBE9CF]"
-        style={{
-          left: "20.15cqw",
-          top: "168.41cqw",
-          width: "59.45cqw",
-          fontSize: "4.975cqw",
-          lineHeight: "6.716cqw",
-          letterSpacing: "-0.01em",
-        }}
-      >
+      {/* ONBOARDING MESSAGE */}
+      <p className="absolute left-1/2 top-[min(76svh,calc(100svh-160px))] w-[min(72%,300px)] -translate-x-1/2 text-center text-[clamp(15px,4.5vw,20px)] font-medium leading-[1.4] tracking-tight text-[#FBE9CF]">
         Verify the authenticity of what you buy in minutes
       </p>
 
-      {/* Get started */}
-      <button
-        type="button"
-        onClick={handleGetStarted}
-        className="absolute flex items-center justify-center bg-[#FF5146] font-bold text-[#FFF9EF] transition-transform duration-150 active:scale-[0.98]"
-        style={{
-          left: "2.99cqw",
-          bottom: "10.45cqw",
-          width: "94.03cqw",
-          height: "12.69cqw",
-          borderRadius: "5.97cqw",
-          fontSize: "3.98cqw",
-          lineHeight: "1",
-          letterSpacing: "-0.075cqw",
-        }}
-      >
-        Get Started
-      </button>
+      {/* GET STARTED BUTTON */}
+      <div className="absolute inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-10 px-3">
+        <button
+          type="button"
+          onClick={handleGetStarted}
+          className="flex min-h-[54px] w-full items-center justify-center rounded-[22px] bg-[#FF5146] px-5 py-3 text-base font-bold text-[#FFF9EF] transition-transform duration-150 active:scale-[0.98]"
+        >
+          Get Started
+        </button>
+      </div>
     </main>
   );
 }

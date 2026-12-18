@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -17,9 +18,7 @@ export default function CameraScanner() {
 
   useEffect(() => {
     let cancelled = false;
-
     const reader = new BrowserMultiFormatReader();
-
     const video = videoRef.current;
 
     if (!video) return;
@@ -36,14 +35,13 @@ export default function CameraScanner() {
           if (!result || lockedRef.current) return;
 
           const scannedCode = result.getText().trim();
-
           if (!scannedCode) return;
 
           lockedRef.current = true;
           navigator.vibrate?.(100);
           videoRef.current?.pause();
           setCode(scannedCode);
-        },
+        }
       )
       .then((controls) => {
         if (cancelled) {
@@ -87,9 +85,7 @@ export default function CameraScanner() {
 
     try {
       await track.applyConstraints({
-        advanced: [
-          { torch: !torchOn } as MediaTrackConstraintSet,
-        ],
+        advanced: [{ torch: !torchOn } as MediaTrackConstraintSet],
       });
 
       setTorchOn((current) => !current);
@@ -107,7 +103,7 @@ export default function CameraScanner() {
   };
 
   return (
-    <main className="relative h-dvh w-full overflow-hidden bg-[#40233D] font-[Helvetica,Arial,sans-serif]">
+    <main className="relative h-dvh min-h-[100svh] w-full max-w-full overflow-hidden bg-[#40233D] font-[Helvetica,Arial,sans-serif]">
       <video
         ref={videoRef}
         className="absolute inset-0 h-full w-full object-cover"
@@ -118,7 +114,7 @@ export default function CameraScanner() {
       <div className="pointer-events-none absolute inset-0 bg-[#40233D]/35" />
 
       <div
-        className={`pointer-events-none absolute left-1/2 top-[52%] aspect-square w-[78%] max-w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-[28px] border-2 transition-colors duration-300 shadow-[0_0_0_100vmax_rgba(64,35,61,0.48)] ${
+        className={`pointer-events-none absolute left-1/2 top-[52%] aspect-square w-[min(78vw,340px)] -translate-x-1/2 -translate-y-1/2 rounded-[28px] border-2 transition-colors duration-300 shadow-[0_0_0_100vmax_rgba(64,35,61,0.48)] ${
           code ? "border-[#FF5146]" : "border-[#FBE9CF]"
         }`}
       >
@@ -140,25 +136,18 @@ export default function CameraScanner() {
         )}
       </div>
 
-      <header className="absolute inset-x-0 top-0 flex items-center justify-between px-6 pb-5 pt-[max(1.5rem,env(safe-area-inset-top))]">
+      <header className="absolute inset-x-0 top-0 flex items-center justify-between gap-3 px-4 pb-5 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
         <button
           onClick={() => router.back()}
           aria-label="Close scanner"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-[#FBE9CF]/30 bg-[#40233D]/60 text-[#FBE9CF]"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#FBE9CF]/30 bg-[#40233D]/60 text-[#FBE9CF]"
         >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
 
-        <div className="text-center">
+        <div className="min-w-0 text-center">
           <p className="text-base font-semibold tracking-wide text-[#FBE9CF]">
             VeriMark
           </p>
@@ -170,24 +159,19 @@ export default function CameraScanner() {
         <button
           onClick={toggleTorch}
           aria-label="Toggle flash"
-          className={`flex h-11 w-11 items-center justify-center rounded-full border border-[#FBE9CF]/30 ${
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#FBE9CF]/30 ${
             torchOn
               ? "bg-[#FF5146] text-white"
               : "bg-[#40233D]/60 text-[#FBE9CF]"
           }`}
         >
-          <svg
-            width="19"
-            height="19"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-          >
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
             <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" />
           </svg>
         </button>
       </header>
 
-      <div className="pointer-events-none absolute inset-x-6 top-[23%] text-center">
+      <div className="pointer-events-none absolute inset-x-4 top-[23%] text-center sm:inset-x-6">
         <p className="text-2xl font-medium tracking-tight text-[#FBE9CF]">
           Scan to verify.
         </p>
@@ -197,27 +181,20 @@ export default function CameraScanner() {
       </div>
 
       {error && (
-        <div className="absolute inset-x-6 bottom-36 rounded-xl border border-[#FF5146]/40 bg-[#40233D] px-4 py-3 text-center text-sm text-[#FBE9CF]">
+        <div className="absolute inset-x-4 bottom-36 rounded-xl border border-[#FF5146]/40 bg-[#40233D] px-4 py-3 text-center text-sm text-[#FBE9CF] sm:inset-x-6">
           {error}
         </div>
       )}
 
       <section
-        className={`absolute inset-x-0 bottom-0 rounded-t-[32px] bg-[#FBE9CF] px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-7 text-[#40233D] shadow-2xl transition-transform duration-300 ease-out ${
+        className={`absolute inset-x-0 bottom-0 max-h-[75dvh] overflow-y-auto rounded-t-[32px] bg-[#FBE9CF] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 text-[#40233D] shadow-2xl transition-transform duration-300 ease-out sm:px-6 ${
           code ? "translate-y-0" : "translate-y-full"
         }`}
       >
         <div className="mx-auto mb-5 h-1 w-12 rounded-full bg-[#40233D]/20" />
 
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#FF5146]/15 text-[#FF5146]">
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-          >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
             <path d="m5 12 4 4L19 6" />
           </svg>
         </div>
@@ -234,14 +211,14 @@ export default function CameraScanner() {
           <button
             onClick={proceedToVerify}
             disabled={!code}
-            className="rounded-full bg-[#FF5146] px-5 py-3.5 text-sm font-semibold text-white transition active:scale-95 disabled:opacity-50"
+            className="min-w-0 rounded-full bg-[#FF5146] px-3 py-3.5 text-sm font-semibold text-white transition active:scale-95 disabled:opacity-50"
           >
             Verify product
           </button>
 
           <button
             onClick={rescan}
-            className="rounded-full border border-[#40233D]/25 px-5 py-3.5 text-sm font-semibold text-[#40233D] transition active:scale-95"
+            className="min-w-0 rounded-full border border-[#40233D]/25 px-3 py-3.5 text-sm font-semibold text-[#40233D] transition active:scale-95"
           >
             Scan again
           </button>
